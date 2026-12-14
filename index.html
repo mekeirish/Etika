@@ -5,6 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1119">
 <title>Etika</title>
+<style id="themeClair">
+/* Mode clair : actif quand <html> a la classe « clair » */
+html.clair body { background: #f4f6f9; color: #17202b; }
+html.clair button { background: #e3e8ef; color: #17202b; }
+html.clair button.principal, html.clair .grosBouton.principal { background: #1f9d63; color: #fff; }
+html.clair button.danger { background: #c94444; color: #fff; }
+html.clair #titre, html.clair #nomEspace, html.clair #fiche input, html.clair #cloud input {
+  border-color: #d5dce5; background: #fff; color: #17202b;
+}
+html.clair #liste li, html.clair #infoProduit, html.clair .navTableau .groupe, html.clair #revue,
+html.clair .tuile, html.clair .carreau, html.clair #cloudMessage, html.clair .grosBouton:not(.principal) {
+  background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08);
+}
+html.clair .tuile, html.clair .carreau { border-color: #d5dce5; }
+html.clair .navTableau button { background: #e3e8ef; }
+html.clair #fiche, html.clair #cloud { background: #f4f6f9; }
+html.clair .tete small, html.clair dt, html.clair .vide, html.clair #fiche label, html.clair #infoLignes,
+html.clair .aide, html.clair .marque p, html.clair .lien, html.clair .tuile small, html.clair #zoneEspaces h3,
+html.clair .carreau small, html.clair #cloud label, html.clair .aideCloud, html.clair .num { color: #5b6878; }
+html.clair #infoProduit small, html.clair #revue p { color: #3d4957; }
+html.clair .ok-prix, html.clair .marque .devise, html.clair #fLieu, html.clair .reprendre,
+html.clair .tuile.ajout, html.clair .carreau.ajout { color: #0f8a57; }
+html.clair .averif, html.clair .tuile .alerte { color: #b86b00; }
+html.clair .lien, html.clair .tuile.ajout, html.clair .carreau.ajout { background: none; box-shadow: none; }
+html.clair .reprendre { border-color: #1f9d63; background: #fff; }
+html.clair #infoProduit.trouve { background: #dcf5e8; }
+html.clair #infoProduit.inconnu { background: #fde7d2; }
+html.clair .carreau.actif { border-color: #1f9d63; background: #dcf5e8; }
+html.clair .carreau.cible { border-color: #e0a800; background: #fff3cf; color: #7a5600; }
+html.clair .btnSuppr { background: #fbe3e3; color: #b3261e; }
+html.clair .btnSuppr.confirmer, html.clair #supprEspace.confirmer { background: #c94444; color: #fff; }
+html.clair .zoneDanger button { border-color: rgba(179, 38, 30, .4); color: #b3261e; }
+html.clair .zoneDanger button.confirmer { background: #c94444; color: #fff; }
+html.clair .aVerifier { background: #fff3e0; color: #8a4b00; }
+html.clair .lienRayon, html.clair #toast button { background: rgba(0, 0, 0, .07); }
+html.clair #toast { background: #e3f7ec; color: #17202b; }
+html.clair #toast.doute { background: #fff3e0; }
+html.clair #toast.info { border-color: #b8c2ce; background: #fff; }
+html.clair #cloudMessage.erreur { background: #fde4e4; color: #b3261e; }
+html.clair #zoneEspaces { border-color: #d5dce5; background: #e9edf2; }
+html.clair #vueTableau, html.clair #planRayon, html.clair #plan { background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
+/* Dessins du tableau et du rayon */
+html.clair svg rect[fill="#161d26"] { fill: #f1f4f8; }
+html.clair svg rect[fill="#173a2a"] { fill: #dcf5e8; }
+html.clair svg rect[fill="#3d3315"] { fill: #fff3cf; }
+html.clair svg [stroke="#273241"] { stroke: #d5dce5; }
+html.clair svg [stroke="#3a4757"] { stroke: #c3ccd7; }
+html.clair svg circle[fill="#273241"] { fill: #fff; }
+html.clair svg text[fill="#2ee58c"] { fill: #0f8a57; }
+html.clair svg text[fill="#ffd166"] { fill: #8a6100; }
+html.clair svg text[fill="#93a1b3"] { fill: #5b6878; }
+html.clair svg text[fill="#eef2f7"] { fill: #17202b; }
+html.clair svg line[stroke="#3a4757"] { stroke: #b8c2ce; }
+</style>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -20,7 +74,7 @@ button {
 button.principal { background: #1f9d63; }
 button.danger { background: #a83b3b; }
 
-header { display: flex; align-items: center; gap: 8px; padding: 10px; }
+header { display: flex; align-items: center; gap: 8px; padding: 10px 60px 10px 10px; }
 header h1 { flex: 1; text-align: center; font-size: 18px; }
 header button { padding: 10px 14px; min-width: 46px; font-size: 17px; }
 #titre {
@@ -125,7 +179,10 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
   padding: 24px 18px 48px; overflow-y: auto;
 }
 .marque { text-align: center; margin-bottom: 12px; }
-.marque .logo { font-size: 48px; }
+.marque .logo {
+  display: block; width: 96px; height: 96px; margin: 0 auto; border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
 .marque h1 { margin-top: 6px; font-size: 28px; }
 .marque p { margin-top: 4px; color: #93a1b3; font-size: 14px; }
 .grosBouton {
@@ -138,7 +195,7 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 .reprendre { border: 1px solid #2ee58c; background: #1a222d; color: #2ee58c; }
 .lien { background: none; color: #93a1b3; font-weight: 500; }
 #ecranPlan { flex: 1; min-height: 0; flex-direction: column; }
-.barreVue { display: flex; align-items: center; gap: 10px; padding: 10px; }
+.barreVue { display: flex; align-items: center; gap: 10px; padding: 10px 60px 10px 10px; }
 .barreVue b { flex: 1; font-size: 18px; }
 .barreVue button { padding: 10px 14px; font-size: 17px; }
 #zoneRayons { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px; }
@@ -198,6 +255,16 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 #cloudMessage:empty { display: none; }
 #cloudMessage.erreur { background: #4a1f1f; color: #ffb3b3; }
 .marque .devise { color: #2ee58c; font-weight: 600; }
+#btnTheme {
+  position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; z-index: 3;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 19px;
+}
+.zoneDanger { display: flex; flex-direction: column; gap: 8px; margin: 22px 0 10px; }
+.zoneDanger button {
+  padding: 11px; border: 1px solid rgba(255, 107, 107, .45); background: none; color: #ff8a80; font-size: 14px;
+}
+.zoneDanger button.confirmer { border-color: #a83b3b; background: #a83b3b; color: #fff; }
+body.scan .zoneDanger { display: none; }
 #vueTableau, #planRayon, #plan {
   width: 100%; display: block; background: #0b0f14; border-radius: 12px; margin-bottom: 8px;
 }
@@ -213,10 +280,10 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 <meta name="twitter:description" content="Étiquetage et repérage intelligent">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
-<meta property="og:image" content="https://mekeirish.github.io/Etiquetage/icon.png">
-<meta name="twitter:image" content="https://mekeirish.github.io/Etiquetage/icon.png">
+<meta property="og:image" content="https://mekeirish.github.io/Etika/icon.png">
+<meta name="twitter:image" content="https://mekeirish.github.io/Etika/icon.png">
 <meta name="twitter:card" content="summary">
-<meta property="og:url" content="https://mekeirish.github.io/Etiquetage/">
+<meta property="og:url" content="https://mekeirish.github.io/Etika/">
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -235,6 +302,7 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-640x1136.png">
 </head>
 <body>
+<button id="btnTheme" aria-label="Basculer entre mode clair et mode sombre">☀️</button>
 <header>
 <button id="btnRetour" aria-label="Retour au plan du magasin">←</button>
   <button id="btnPrec" aria-label="Rayon précédent">◀</button>
@@ -243,7 +311,7 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 </header>
 <section id="accueil">
   <div class="marque">
-    <div class="logo">🏷️</div>
+    <img class="logo" src="./icon.png" alt="Etika">
     <h1>Etika</h1>
     <p class="devise">Le plan de vos étiquettes</p>
     <p id="resume"></p>
@@ -311,6 +379,10 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 <p class="aide">Touchez la ligne de départ, puis balayez en zigzag · glissez un point pour le déplacer</p>
   <svg id="vueTableau"></svg>
   <ul id="liste"></ul>
+<div class="zoneDanger">
+  <button id="btnSupprTableau">🗑 Supprimer ce tableau</button>
+  <button id="btnSupprRayon">🗑 Supprimer ce rayon</button>
+</div>
 </div>
 <div id="resultat" hidden>
   <div id="infoProduit">Scannez le code-barres d'un produit</div>
@@ -1676,10 +1748,7 @@ function afficherAccueil() {
 function afficherPlan() {
   const e = espaceCourant(), grille = $('grilleRayons');
   if (document.activeElement !== $('nomEspace')) $('nomEspace').value = nomEspace(e);
-  const vide = !donnees.articles.some(a => e.rayons.includes(a.rayon));
-  $('supprEspace').disabled = donnees.espaces.length < 2 || !vide;
-  $('supprEspace').classList.remove('confirmer');
-  $('supprEspace').textContent = '🗑';
+  $('supprEspace').disabled = donnees.espaces.length < 2;
   grille.textContent = '';
   e.rayons.forEach(r => {
     const etiquettes = donnees.articles.filter(a => a.rayon === r);
@@ -1755,24 +1824,86 @@ function ajouterRayon(e) {
   $('titre').focus();
   $('titre').select();
 }
-// Supprimer un espace (seulement s'il n'a aucune étiquette) : deux appuis
+// Supprimer l'espace choisi, avec ses rayons et leurs étiquettes : deux appuis
 function supprimerEspace() {
-  const bouton = $('supprEspace');
-  if (!bouton.classList.contains('confirmer')) {
+  const e = espaceCourant();
+  const nb = donnees.articles.filter(a => e.rayons.includes(a.rayon)).length;
+  doubleAppui($('supprEspace'), `Supprimer ? ${pluriel(e.rayons.length, 'rayon')}, ${pluriel(nb, 'étiquette')}`, () => {
+    donnees.articles = donnees.articles.filter(a => !e.rayons.includes(a.rayon));
+    e.rayons.forEach(r => {
+      delete donnees.noms[r];
+      delete donnees.tableaux[r];
+    });
+    donnees.espaces = donnees.espaces.filter(x => x !== e);
+    donnees.espace = donnees.espaces[0].id;
+    if (!espaceDe(donnees.rayon)) {
+      if (!donnees.espaces[0].rayons.length) donnees.espaces[0].rayons.push(nouvelId());
+      donnees.rayon = donnees.espaces[0].rayons[0];
+    }
+    sauver();
+    afficherPlan();
+  });
+}
+// Action dangereuse : le 1er appui affiche le texte de confirmation (4 s), le 2e appui exécute
+function doubleAppui(bouton, texte, action) {
+  const remettre = () => {
+    clearTimeout(bouton.minuteur);
+    delete bouton.dataset.confirme;
+    bouton.classList.remove('confirmer');
+    bouton.textContent = bouton.dataset.texte;
+  };
+  if (!bouton.dataset.confirme) {
+    bouton.dataset.texte = bouton.textContent;
+    bouton.dataset.confirme = '1';
     bouton.classList.add('confirmer');
-    bouton.textContent = 'Confirmer ?';
-    setTimeout(() => afficherPlan(), 3000);
+    bouton.textContent = texte;
+    bouton.minuteur = setTimeout(remettre, 4000);
     return;
   }
-  const e = espaceCourant();
-  donnees.espaces = donnees.espaces.filter(x => x !== e);
-  donnees.espace = donnees.espaces[0].id;
-  if (!espaceDe(donnees.rayon)) {
-    if (!donnees.espaces[0].rayons.length) donnees.espaces[0].rayons.push(nouvelId());
-    donnees.rayon = donnees.espaces[0].rayons[0];
-  }
-  sauver();
-  afficherPlan();
+  remettre();
+  action();
+}
+// Supprime le rayon ouvert et toutes ses étiquettes, puis revient au plan
+function supprimerRayon() {
+  const r = donnees.rayon, e = espaceDe(r) || espaceCourant();
+  const nb = donnees.articles.filter(a => a.rayon === r).length;
+  doubleAppui($('btnSupprRayon'), `Confirmer : supprimer « ${nomRayon(r)} » et ${pluriel(nb, 'étiquette')}`, () => {
+    donnees.articles = donnees.articles.filter(a => a.rayon !== r);
+    e.rayons = e.rayons.filter(x => x !== r);
+    delete donnees.noms[r];
+    delete donnees.tableaux[r];
+    Object.keys(donnees.lignes).forEach(cle => {
+      if (cle.startsWith(r + '-')) delete donnees.lignes[cle];
+    });
+    donnees.espace = e.id;
+    sauver();
+    allerA('plan');
+  });
+}
+// Supprime le tableau ouvert et ses étiquettes ; les tableaux suivants sont renumérotés.
+// S'il n'y a qu'un tableau, il est simplement vidé.
+function supprimerTableau() {
+  const r = donnees.rayon, t = donnees.tableau, n = nbTableaux(r);
+  const nb = donnees.articles.filter(a => a.rayon === r && a.tableau === t).length;
+  const texte = n > 1 ? `Confirmer : supprimer le tableau ${t} et ${pluriel(nb, 'étiquette')}`
+    : `Confirmer : vider le tableau (${pluriel(nb, 'étiquette')})`;
+  doubleAppui($('btnSupprTableau'), texte, () => {
+    donnees.articles = donnees.articles.filter(a => !(a.rayon === r && a.tableau === t));
+    donnees.articles.forEach(a => {
+      if (a.rayon === r && a.tableau > t) a.tableau--;
+    });
+    for (let i = t; i < n; i++) {
+      const suivant = donnees.lignes[r + '-' + (i + 1)];
+      if (suivant) donnees.lignes[r + '-' + i] = suivant;
+      else delete donnees.lignes[r + '-' + i];
+    }
+    delete donnees.lignes[r + '-' + n];
+    donnees.tableaux[r] = Math.max(1, n - 1);
+    donnees.tableau = Math.min(t, Math.max(1, n - 1));
+    donnees.ligne = 1;
+    sauver();
+    afficher();
+  });
 }
 // « + » au bout d'une ligne : nouvelle étiquette à remplir à la main, à la fin de la ligne
 function ajouterEtiquetteManuelle(l) {
@@ -1981,6 +2112,31 @@ if (codeRecu) {
   afficherCloud('Plan partagé reçu : touchez « Importer » deux fois pour le charger.');
   history.replaceState(null, '', location.pathname);
 }
+// Mode clair / sombre (sombre par défaut), mémorisé sur le téléphone
+let themeClair = false;
+try {
+  themeClair = localStorage.getItem('etikaTheme') === 'clair';
+} catch (e) {}
+
+function appliquerTheme() {
+  document.documentElement.classList.toggle('clair', themeClair);
+  $('btnTheme').textContent = themeClair ? '🌙' : '☀️';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = themeClair ? '#f4f6f9' : '#10151c';
+}
+
+$('btnTheme').onclick = () => {
+  themeClair = !themeClair;
+  appliquerTheme();
+  try {
+    localStorage.setItem('etikaTheme', themeClair ? 'clair' : 'sombre');
+  } catch (e) {}
+};
+appliquerTheme();
+window.addEventListener('load', appliquerTheme);
+
+$('btnSupprRayon').onclick = supprimerRayon;
+$('btnSupprTableau').onclick = supprimerTableau;
 
 // Vue du rayon : ses tableaux côte à côte, le bon en jaune
 function dessinerRayon(svg, r, tCible) {
