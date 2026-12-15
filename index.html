@@ -265,6 +265,34 @@ body[data-vue="accueil"] #resultat, body[data-vue="plan"] #resultat { display: n
 }
 .zoneDanger button.confirmer { border-color: #a83b3b; background: #a83b3b; color: #fff; }
 body.scan .zoneDanger { display: none; }
+#rubanEdition { width: 100%; display: block; margin-bottom: 8px; border-radius: 12px; background: #0b0f14; }
+body.scan #rubanEdition { display: none; }
+body.unique #btnTerminer { display: none !important; }
+#choixAjout {
+  position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .55);
+}
+.carteChoix {
+  display: flex; flex-direction: column; gap: 10px; width: 100%;
+  padding: 18px 14px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: #1a222d;
+}
+.carteChoix b { font-size: 17px; text-align: center; }
+#placement {
+  position: fixed; inset: 0; z-index: 5; overflow-y: auto;
+  padding: 14px 14px calc(30px + env(safe-area-inset-bottom)); background: #10151c;
+}
+.plLignes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.puce { padding: 9px 16px; border-radius: 999px; }
+.puce.actif { background: #1f9d63; color: #fff; }
+.plPlaces { display: flex; flex-direction: column; gap: 6px; }
+.fente { padding: 10px; border: 1px dashed #2ee58c; background: none; color: #2ee58c; font-size: 14px; }
+.pastille { padding: 11px 12px; border-radius: 10px; background: #1a222d; font-size: 14px; }
+.repere { color: #93a1b3; font-size: 12px; text-align: center; }
+html.clair #rubanEdition, html.clair .pastille { background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
+html.clair .carteChoix { background: #fff; }
+html.clair #placement { background: #f4f6f9; }
+html.clair .fente { border-color: #1f9d63; color: #0f8a57; }
+html.clair .repere { color: #5b6878; }
+html.clair .puce.actif { background: #1f9d63; color: #fff; }
 #vueTableau, #planRayon, #plan {
   width: 100%; display: block; background: #0b0f14; border-radius: 12px; margin-bottom: 8px;
 }
@@ -364,11 +392,12 @@ body.scan .zoneDanger { display: none; }
 
 <div id="zoneReleve">
 <div id="revue" hidden></div>
+<svg id="rubanEdition"></svg>
 <div class="navTableau">
   <div class="groupe">
-    <button id="btnTabPrec" aria-label="Tableau précédent">◀</button>
+    <button id="btnTabPrec" hidden aria-hidden="true"></button>
     <b id="nomTableau">Tableau 1</b>
-    <button id="btnTabSuiv" aria-label="Tableau suivant">▶</button>
+    <button id="btnTabSuiv" aria-label="Ajouter un tableau à droite">＋ Tableau</button>
   </div>
   <div class="groupe">
     <button id="btnMoinsLigne" aria-label="Enlever une ligne">−</button>
@@ -376,7 +405,7 @@ body.scan .zoneDanger { display: none; }
     <button id="btnPlusLigne" aria-label="Ajouter une ligne">+</button>
   </div>
 </div>
-<p class="aide">Touchez la ligne de départ, puis balayez en zigzag · glissez un point pour le déplacer</p>
+<p class="aide">Touchez une ligne pour la choisir · appui long sur un point pour le déplacer</p>
   <svg id="vueTableau"></svg>
   <ul id="liste"></ul>
 <div class="zoneDanger">
@@ -445,6 +474,24 @@ body.scan .zoneDanger { display: none; }
   <label>Code de partage reçu<input id="cloudCode" autocapitalize="off"></label>
   <div class="actions"><button id="cloudImporter">Importer</button></div>
   <p id="cloudMessage"></p>
+</div>
+<div id="choixAjout" hidden>
+  <div class="carteChoix">
+    <b id="caTitre">Ajouter une étiquette</b>
+    <button id="caScanner" class="principal">📷 Scanner l'étiquette</button>
+    <button id="caMain">✍️ Saisir à la main</button>
+    <button id="caAnnuler" class="lien">Annuler</button>
+  </div>
+</div>
+<div id="placement" hidden>
+  <div class="ficheTete">
+    <b id="plTitre" class="cloudTitre">Où placer l'étiquette ?</b>
+    <button id="plAnnuler">✕ Annuler</button>
+  </div>
+  <p id="plInfo" class="aideCloud"></p>
+  <div id="plLignes" class="plLignes"></div>
+  <p class="aideCloud">Touchez « ＋ Placer ici » à l'endroit voulu :</p>
+  <div id="plPlaces" class="plPlaces"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -706,6 +753,8 @@ function fermerCamera() {
   $('zoneCamera').style.display = 'none';
   $('btnCapture').hidden = true;
   $('btnCamera').textContent = '📷 Ouvrir la caméra';
+  ajoutUnique = null;
+  document.body.classList.remove('unique');
   majEcranScan();
 }
 
@@ -1018,6 +1067,11 @@ async function lire(forcer) {
     const ox = (v.videoWidth - photo.width) / 2, oy = (v.videoHeight - photo.height) / 2;
     const ecrans = trouverEcrans(photo);
     dessinerReperes(photo, ecrans);
+    // Ajout d'une seule étiquette (bouton « + ») : lecture puis choix de l'emplacement
+    if (ajoutUnique) {
+      await scanUnique(photo, ecrans);
+      return true;
+    }
     // « Capturer » sans écran repéré : on lit le centre de l'image
     if (!ecrans.length && forcer) {
       const l = photo.width * .9, h = l / 1.86;
@@ -1302,8 +1356,8 @@ function afficher() {
   $('btnRayonSuiv').textContent = !espace || rang === espace.rayons.length - 1 ? '＋' : '▶';
   $('nomTableau').textContent = `Tableau ${t} / ${n}`;
   $('infoLignes').textContent = `${nbLignes(r, t)} lignes`;
-  $('btnTabPrec').disabled = t === 1;
-  $('btnTabSuiv').textContent = t === n ? '＋' : '▶';
+  // Ruban des tableaux (gauche → droite) : toucher un tableau pour l'ouvrir dessous
+  dessinerRayon($('rubanEdition'), r, t, null, choisirTableau);
   dessinerTableau($('vueTableau'), r, t, null);
   if (mode === 'trouver') afficherResultat();
 
@@ -1516,7 +1570,8 @@ function afficherResultat() {
   });
   montrerPlans(true);
   remplirCarte($('carteTrouver'), { cible: (espaceDe(a.rayon) || {}).id });
-  dessinerRayon($('planRayon'), a.rayon, a.tableau);
+  // Ruban du rayon entier (emplacement approximatif), puis le tableau exact dessous
+  dessinerRayon($('planRayon'), a.rayon, a.tableau, a);
   dessinerTableau($('plan'), a.rayon, a.tableau, a);
 }
 
@@ -1557,15 +1612,74 @@ function etiquettesDe(r, t, l) {
 }
 
 // Dessine un tableau : ligne 1 en haut, une étiquette = un point rond, de gauche à droite.
-// Sans cible : mode relevé (toucher une ligne pour la choisir, glisser un point pour le déplacer,
-// « + » pour ajouter une étiquette à la main).
+// Sans cible : mode relevé (toucher une ligne pour la choisir, « + » pour ajouter une étiquette,
+// appui long sur un point pour le déplacer sur sa ligne ou sur une autre).
 // Avec cible : mode trouver (la ligne et le point du produit sont en jaune).
 // Couleurs : gris = en cours de lecture, vert = vérifié, orange = à vérifier.
 function dessinerTableau(svg, r, t, cible) {
-  if (svg.dataset.glisse) return; // un point est en train d'être déplacé
+  if (svg.dataset.glisse) return; // une étiquette est en train d'être déplacée
   const choix = !cible, L = 360, H = 46, n = nbLignes(r, t);
   svg.textContent = '';
   svg.setAttribute('viewBox', `0 0 ${L} ${n * H + 8}`);
+  const positions = {};
+  let marqueur = null;
+  // Appui long (0,3 s) sur un point : il se soulève et suit le doigt, sur sa ligne ou une autre ;
+  // un trait jaune montre où il sera posé. Appui court : ouvre la fiche.
+  const glisser = (e, a, groupe, rond, cx, cy, rayonPoint) => {
+    const echelle = L / svg.getBoundingClientRect().width, depart = [e.clientX, e.clientY];
+    let saisi = false, bouge = false, depot = null;
+    svg.dataset.glisse = '1';
+    const minuteur = setTimeout(() => {
+      saisi = true;
+      if (navigator.vibrate) navigator.vibrate(40);
+      svg.append(groupe); // au premier plan
+      rond.setAttribute('r', rayonPoint + 5);
+      rond.setAttribute('stroke', '#ffd166');
+      rond.setAttribute('stroke-width', 3);
+    }, 300);
+    const deplacer = m => {
+      const dx = (m.clientX - depart[0]) * echelle, dy = (m.clientY - depart[1]) * echelle;
+      if (!saisi) {
+        if (Math.hypot(dx, dy) > 10) {
+          bouge = true;
+          clearTimeout(minuteur);
+        }
+        return;
+      }
+      m.preventDefault();
+      groupe.setAttribute('transform', `translate(${dx} ${dy})`);
+      const x = cx + dx, ligne = Math.max(1, Math.min(n, Math.floor((cy + dy - 4) / H) + 1));
+      const autres = (positions[ligne] || []).filter(p => p.a !== a);
+      const index = autres.filter(p => p.cx < x).length;
+      const gauche = autres[index - 1], droite = autres[index];
+      const xm = gauche && droite ? (gauche.cx + droite.cx) / 2
+        : gauche ? gauche.cx + 16 : droite ? droite.cx - 16 : 46;
+      const y0 = 4 + (ligne - 1) * H;
+      Object.entries({ x1: xm, x2: xm, y1: y0 + 8, y2: y0 + H - 8, visibility: 'visible' })
+        .forEach(([k, v]) => marqueur.setAttribute(k, v));
+      depot = { ligne, index };
+    };
+    const terminerGeste = () => {
+      clearTimeout(minuteur);
+      window.removeEventListener('pointermove', deplacer);
+      window.removeEventListener('pointerup', relacher);
+      window.removeEventListener('pointercancel', annuler);
+      delete svg.dataset.glisse;
+    };
+    const relacher = () => {
+      terminerGeste();
+      if (saisi && depot) deplacerEtiquette(a, depot.index, depot.ligne);
+      else if (saisi) afficher();
+      else if (!bouge) ouvrirFiche(a);
+    };
+    const annuler = () => {
+      terminerGeste();
+      afficher();
+    };
+    window.addEventListener('pointermove', deplacer, { passive: false });
+    window.addEventListener('pointerup', relacher);
+    window.addEventListener('pointercancel', annuler);
+  };
   for (let l = 1; l <= n; l++) {
     const y = 4 + (l - 1) * H, milieu = y + H / 2;
     const choisie = choix && l === donnees.ligne;
@@ -1589,7 +1703,7 @@ function dessinerTableau(svg, r, t, cible) {
       'stroke-dasharray': '2 5', 'pointer-events': 'none'
     });
 
-    // « + » au bout de la ligne choisie : ajouter une étiquette à la main
+    // « + » au bout de la ligne choisie : ajouter une étiquette (scan ou saisie)
     if (choisie) {
       const plus = svgEl(svg, 'g', {});
       plus.style.cursor = 'pointer';
@@ -1599,11 +1713,12 @@ function dessinerTableau(svg, r, t, cible) {
       }, '+');
       plus.onclick = e => {
         e.stopPropagation();
-        ajouterEtiquetteManuelle(l);
+        ouvrirChoixAjout(l);
       };
     }
 
     const etiquettes = etiquettesDe(r, t, l);
+    positions[l] = [];
     if (!etiquettes.length) {
       if (choisie) {
         svgEl(svg, 'text', {
@@ -1616,9 +1731,10 @@ function dessinerTableau(svg, r, t, cible) {
     const rayonPoint = Math.max(5, Math.min(11, pas / 2 - 2));
     etiquettes.forEach((a, i) => {
       const cx = 40 + pas * (i + .5), estCible = cible === a;
+      positions[l].push({ a, cx });
       const groupe = svgEl(svg, 'g', {});
-      groupe.style.cursor = choix ? 'grab' : 'pointer';
-      groupe.style.touchAction = 'none';
+      groupe.style.cursor = 'pointer';
+      groupe.style.touchAction = choix ? 'none' : 'auto';
       // Zone de toucher plus large que le point
       svgEl(groupe, 'circle', { cx, cy: milieu, r: Math.max(pas / 2, 12), fill: 'transparent' });
       if (estCible) {
@@ -1630,7 +1746,7 @@ function dessinerTableau(svg, r, t, cible) {
           dur: '1s', repeatCount: 'indefinite'
         });
       }
-      svgEl(groupe, 'circle', {
+      const rond = svgEl(groupe, 'circle', {
         cx, cy: milieu, r: estCible ? rayonPoint + 2 : rayonPoint,
         fill: estCible ? '#ffd166' : a.enLecture ? '#5d6b7c' : a.sur ? '#2ee58c' : '#ffb347',
         stroke: '#0b0f14', 'stroke-width': 1.5
@@ -1640,37 +1756,26 @@ function dessinerTableau(svg, r, t, cible) {
           x: cx, y: milieu + 4, fill: '#0b0f14', 'font-size': 10, 'font-weight': 800, 'text-anchor': 'middle'
         }, i + 1);
       }
-      // Toucher = ouvrir la fiche ; glisser (relevé seulement) = déplacer dans la ligne
-      groupe.onpointerdown = e => {
-        e.stopPropagation();
-        const echelle = L / svg.getBoundingClientRect().width, depart = e.clientX;
-        let deplace = false;
-        svg.dataset.glisse = '1';
-        groupe.setPointerCapture(e.pointerId);
-        groupe.onpointermove = m => {
-          const dx = (m.clientX - depart) * echelle;
-          if (choix && Math.abs(dx) > 6) deplace = true;
-          if (deplace) groupe.setAttribute('transform', `translate(${dx} 0)`);
+      if (choix) {
+        groupe.onpointerdown = e => {
+          e.stopPropagation();
+          glisser(e, a, groupe, rond, cx, milieu, rayonPoint);
         };
-        groupe.onpointercancel = () => {
-          groupe.onpointermove = groupe.onpointerup = groupe.onpointercancel = null;
-          delete svg.dataset.glisse;
-          afficher();
-        };
-        groupe.onpointerup = u => {
-          groupe.onpointermove = groupe.onpointerup = groupe.onpointercancel = null;
-          delete svg.dataset.glisse;
-          if (!deplace) return ouvrirFiche(a);
-          const x = cx + (u.clientX - depart) * echelle;
-          const place = Math.max(0, Math.min(etiquettes.length - 1, Math.floor((x - 40) / pas)));
-          deplacerEtiquette(a, place);
-        };
-      };
+      } else {
+        groupe.onclick = () => ouvrirFiche(a);
+      }
     });
   }
+  // Trait jaune qui montre où l'étiquette déplacée sera posée (au-dessus de tout)
+  marqueur = svgEl(svg, 'line', {
+    x1: 0, x2: 0, y1: 0, y2: 0, stroke: '#ffd166', 'stroke-width': 4, 'stroke-linecap': 'round',
+    visibility: 'hidden', 'pointer-events': 'none'
+  });
 }
-// Place une étiquette à la position voulue dans sa ligne (0 = tout à gauche)
-function deplacerEtiquette(a, place) {
+// Place une étiquette à la position voulue (0 = tout à gauche), sur sa ligne ou sur une autre ligne
+function deplacerEtiquette(a, place, ligne) {
+  if (ligne) a.ligne = ligne;
+  delete a.pos; // placée à la main : le rangement automatique ne la déplace plus
   const autres = etiquettesDe(a.rayon, a.tableau, a.ligne).filter(x => x !== a);
   donnees.articles = donnees.articles.filter(x => x !== a);
   if (!autres.length) {
@@ -1680,6 +1785,7 @@ function deplacerEtiquette(a, place) {
   } else {
     donnees.articles.splice(donnees.articles.indexOf(autres[autres.length - 1]) + 1, 0, a);
   }
+  donnees.ligne = a.ligne;
   sauver();
   afficher();
 }
@@ -1905,17 +2011,126 @@ function supprimerTableau() {
     afficher();
   });
 }
-// « + » au bout d'une ligne : nouvelle étiquette à remplir à la main, à la fin de la ligne
+// ajoutUnique : scan d'une seule étiquette en cours ({ ligne }) ; placementEnCours : étiquette à placer
+let ajoutUnique = null, placementEnCours = null, ligneChoix = 1;
+// Ouvre un tableau du rayon (toucher sa miniature dans le ruban)
+function choisirTableau(t) {
+  donnees.tableau = t;
+  donnees.ligne = 1;
+  $('revue').hidden = true;
+  if (flux) nouvelleSession();
+  sauver();
+  afficher();
+}
+// Nouveau tableau, ajouté à droite du dernier
+function ajouterTableau() {
+  const r = donnees.rayon, n = nbTableaux(r);
+  donnees.tableaux[r] = n + 1;
+  choisirTableau(n + 1);
+}
+function ouvrirChoixAjout(l) {
+  ligneChoix = l;
+  $('caTitre').textContent = `Ajouter une étiquette · ligne ${l}`;
+  $('choixAjout').hidden = false;
+}
+// Ouvre la caméra pour lire une seule étiquette
+function lancerScanUnique(l) {
+  ajoutUnique = { ligne: l };
+  document.body.classList.add('unique');
+  if (!flux) basculerCamera();
+  $('etat').textContent = '📷 Visez l’étiquette à ajouter';
+}
+// Lit l'étiquette la plus au centre ; si elle est lisible et nouvelle, on choisit son emplacement
+async function scanUnique(photo, ecrans) {
+  if (!ecrans.length) {
+    $('etat').textContent = '📷 Visez l’étiquette à ajouter';
+    return;
+  }
+  const centre = coins => coins.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]);
+  const distance = coins => {
+    const c = centre(coins);
+    return Math.hypot(c[0] - photo.width / 2, c[1] - photo.height / 2);
+  };
+  const coins = ecrans.slice().sort((a, b) => distance(a) - distance(b))[0];
+  $('etat').textContent = 'Lecture de l’étiquette, ne bougez pas…';
+  const lecture = await lireTexte(redresser(photo, coins));
+  if (!ajoutUnique) return; // annulé pendant la lecture
+  if (!lecture.ean && !(lecture.nom && lecture.prixLu)) {
+    $('etat').textContent = 'Illisible : rapprochez-vous et tenez immobile';
+    return;
+  }
+  const deja = lecture.ean && donnees.articles.find(a => a.ean === lecture.ean && !a.enLecture);
+  if (deja) {
+    bip(SON.inconnu);
+    toast(`Déjà enregistrée : ${nomRayon(deja.rayon)} · T${deja.tableau} · L${deja.ligne}`, 'info');
+    return;
+  }
+  const ligne = ajoutUnique.ligne;
+  bip(SON.etiquette);
+  fermerCamera();
+  const a = { id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau, ligne };
+  CHAMPS.forEach(c => a[c] = '');
+  voter(a, lecture);
+  a.averifier = !a.ean || !a.sur;
+  ouvrirPlacement(a, ligne, false);
+}
+// Choix de l'emplacement d'une nouvelle étiquette (ligne + position) avant de l'ajouter
+function ouvrirPlacement(article, ligne, ficheApres) {
+  placementEnCours = { article, ligne, ficheApres };
+  $('placement').hidden = false;
+  afficherPlacement();
+}
+function afficherPlacement() {
+  const { article: a, ligne } = placementEnCours, r = donnees.rayon, t = donnees.tableau;
+  const creer = (balise, texte, classe, parent) => {
+    const e = document.createElement(balise);
+    e.textContent = texte;
+    if (classe) e.className = classe;
+    parent.append(e);
+    return e;
+  };
+  $('plTitre').textContent = `Où placer « ${a.nom || 'la nouvelle étiquette'} » ?`;
+  $('plInfo').textContent = `${nomRayon(r)} · Tableau ${t}${a.prix ? ' · ' + a.prix + ' €' : ''}`;
+  // Choix de la ligne
+  $('plLignes').textContent = '';
+  for (let l = 1; l <= nbLignes(r, t); l++) {
+    creer('button', 'L' + l, 'puce' + (l === ligne ? ' actif' : ''), $('plLignes')).onclick = () => {
+      placementEnCours.ligne = l;
+      afficherPlacement();
+    };
+  }
+  // Positions possibles, de gauche (en haut) à droite (en bas)
+  const places = $('plPlaces'), autres = etiquettesDe(r, t, ligne);
+  places.textContent = '';
+  creer('p', '⬅ Gauche du tableau', 'repere', places);
+  const fente = i => creer('button', '＋ Placer ici', 'fente', places).onclick = () => placer(i);
+  autres.forEach((x, i) => {
+    fente(i);
+    creer('div', `${i + 1}. ${x.nom || 'Sans nom'}${x.prix ? ' · ' + x.prix + ' €' : ''}`, 'pastille', places);
+  });
+  fente(autres.length);
+  creer('p', 'Droite du tableau ➡', 'repere', places);
+}
+// Ajoute l'étiquette à la position choisie
+function placer(index) {
+  const { article: a, ligne, ficheApres } = placementEnCours;
+  placementEnCours = null;
+  $('placement').hidden = true;
+  a.rayon = donnees.rayon;
+  a.tableau = donnees.tableau;
+  donnees.articles.push(a);
+  deplacerEtiquette(a, index, ligne);
+  if (ficheApres) ouvrirFiche(a);
+  else toast(`✓ ${a.nom || 'Étiquette'} ajoutée`, a.averifier ? 'doute' : '', a);
+}
+// Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
-  donnees.ligne = l;
   const a = {
     id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau, ligne: l,
     nouveau: true, averifier: true
   };
   CHAMPS.forEach(c => a[c] = '');
-  donnees.articles.push(a);
-  afficher();
-  ouvrirFiche(a);
+  ouvrirPlacement(a, l, true);
 }
 // Adresse du Worker de sauvegarde (Cloudflare)
 const ETIKA_API = 'https://etika-worker.mmm1747lb.workers.dev';
@@ -2137,24 +2352,62 @@ window.addEventListener('load', appliquerTheme);
 
 $('btnSupprRayon').onclick = supprimerRayon;
 $('btnSupprTableau').onclick = supprimerTableau;
+$('caAnnuler').onclick = () => $('choixAjout').hidden = true;
+$('caMain').onclick = () => {
+  $('choixAjout').hidden = true;
+  ajouterEtiquetteManuelle(ligneChoix);
+};
+$('caScanner').onclick = () => {
+  $('choixAjout').hidden = true;
+  lancerScanUnique(ligneChoix);
+};
+$('plAnnuler').onclick = () => {
+  placementEnCours = null;
+  $('placement').hidden = true;
+};
 
-// Vue du rayon : ses tableaux côte à côte, le bon en jaune
-function dessinerRayon(svg, r, tCible) {
-  const n = nbTableaux(r), L = 360, largeur = Math.min(60, (L - 50) / n - 6);
+// Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
+// actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
+function dessinerRayon(svg, r, actif, cible, clic) {
+  const n = nbTableaux(r), L = 360, ecart = 6, haut = 18, hMini = 64;
+  const largeur = Math.min(110, (L - 8 - ecart * (n - 1)) / n);
+  const depart = (L - (n * largeur + ecart * (n - 1))) / 2;
   svg.textContent = '';
-  svg.setAttribute('viewBox', `0 0 ${L} 54`);
-  svgEl(svg, 'text', { x: 8, y: 32, fill: '#eef2f7', 'font-size': 14, 'font-weight': 700 }, 'R' + r);
+  svg.setAttribute('viewBox', `0 0 ${L} ${haut + hMini + 6}`);
   for (let t = 1; t <= n; t++) {
-    const x = 44 + (t - 1) * (largeur + 6), actif = t === tCible;
-    svgEl(svg, 'rect', {
-      x, y: 8, width: largeur, height: 38, rx: 5, fill: actif ? '#3d3315' : '#161d26',
-      stroke: actif ? '#ffd166' : '#3a4757', 'stroke-width': actif ? 2.5 : 1
+    const x = depart + (t - 1) * (largeur + ecart), estActif = t === actif;
+    const jaune = estActif && cible, vert = estActif && !cible;
+    const groupe = svgEl(svg, 'g', {});
+    svgEl(groupe, 'text', {
+      x: x + largeur / 2, y: 12, fill: jaune ? '#ffd166' : vert ? '#2ee58c' : '#93a1b3',
+      'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle'
+    }, 'T' + t);
+    svgEl(groupe, 'rect', {
+      x, y: haut, width: largeur, height: hMini, rx: 6,
+      fill: jaune ? '#3d3315' : vert ? '#173a2a' : '#161d26',
+      stroke: jaune ? '#ffd166' : vert ? '#2ee58c' : '#3a4757', 'stroke-width': estActif ? 2 : 1
     });
-    if (largeur >= 18) {
-      svgEl(svg, 'text', {
-        x: x + largeur / 2, y: 32, fill: actif ? '#ffd166' : '#93a1b3', 'font-size': 12,
-        'font-weight': 700, 'text-anchor': 'middle'
-      }, 'T' + t);
+    const nl = nbLignes(r, t);
+    for (let l = 1; l <= nl; l++) {
+      const y = haut + hMini * (l - .5) / nl;
+      svgEl(groupe, 'line', { x1: x + 4, x2: x + largeur - 4, y1: y, y2: y, stroke: '#3a4757', 'stroke-width': 1 });
+      const etiquettes = etiquettesDe(r, t, l);
+      const rayonPoint = Math.max(1.2, Math.min(2.4, (largeur - 10) / Math.max(1, etiquettes.length) / 2.5));
+      etiquettes.forEach((a, i) => {
+        const cx = x + 5 + (largeur - 10) * (i + .5) / etiquettes.length;
+        if (a === cible) {
+          const halo = svgEl(groupe, 'circle', { cx, cy: y, r: 6, fill: 'none', stroke: '#ffd166', 'stroke-width': 2 });
+          svgEl(halo, 'animate', { attributeName: 'r', values: '4;9;4', dur: '1s', repeatCount: 'indefinite' });
+          svgEl(groupe, 'circle', { cx, cy: y, r: 3.6, fill: '#ffd166' });
+        } else {
+          svgEl(groupe, 'circle', { cx, cy: y, r: rayonPoint, fill: '#93a1b3' });
+        }
+      });
+    }
+    if (clic) {
+      groupe.style.cursor = 'pointer';
+      svgEl(groupe, 'rect', { x, y: 0, width: largeur, height: haut + hMini, fill: 'transparent' });
+      groupe.onclick = () => clic(t);
     }
   }
 }
@@ -2190,8 +2443,7 @@ function changerNbLignes(pas) {
   afficher();
 }
 
-$('btnTabPrec').onclick = () => changerTableau(-1);
-$('btnTabSuiv').onclick = () => changerTableau(1);
+$('btnTabSuiv').onclick = ajouterTableau;
 $('btnMoinsLigne').onclick = () => changerNbLignes(-1);
 $('btnPlusLigne').onclick = () => changerNbLignes(1);
 
