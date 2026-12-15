@@ -531,6 +531,22 @@ html.clair #pleinEcranPlan { background: #dfe5ec; }
 #accueil { justify-content: flex-start; padding-bottom: 64px; }
 #accueil > :first-child { margin-top: auto; }
 #accueil > :last-child { margin-bottom: auto; }
+/* Accueil : version client (consultation) et Espace pro (gestion) */
+#resume { display: none; }
+#accueilVide { padding: 16px; border-radius: 16px; background: #1a222d; color: #c5cfdb; text-align: center; line-height: 1.5; }
+#accueilVide b { display: block; margin-bottom: 4px; color: #eef2f7; font-size: 18px; }
+.grosBouton.pro { background: #6f5cff; color: #fff; }
+.grosBouton.pro.alerte { box-shadow: inset 0 0 0 2px #f5a524; }
+#avance summary { padding: 10px; color: #93a1b3; text-align: center; cursor: pointer; list-style: none; }
+#avance summary::-webkit-details-marker { display: none; }
+#avance[open] summary { color: #eef2f7; }
+#avance > :not(summary) { margin-top: 12px; }
+#avance > .grosBouton, #avance > .reprendre { width: 100%; }
+html.clair #accueilVide { background: #fff; color: #3d4957; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
+html.clair #accueilVide b { color: #17202b; }
+html.clair .grosBouton.pro { background: #6f5cff; color: #fff; }
+html.clair #avance summary { color: #5b6878; }
+html.clair #avance[open] summary { color: #17202b; }
 html.clair #guide { border-color: #d5dce5; background: #fff; }
 html.clair .barreGuide { background: #e3e8ef; }
 html.clair .etapeGuide.prochaine { background: #dcf5e8; color: #0f8a57; }
@@ -696,14 +712,6 @@ html.clair .nomPlan.nomCible { fill: #b26a00; }
 body:not(.gestion) #resultat { display: none !important; }
 #btnRevoir { display: none; width: calc(100% - 20px); margin: 0 10px 8px; }
 body[data-vue="trouver"]:not(.gestion) #btnRevoir:not([hidden]) { display: block; }
-/* Express : bandeau violet en haut (étapes), fenêtre finale avec l'affiche à imprimer */
-/* Express est caché : appui long de 5 s sur « Trouver un article » (une barre violette se remplit à la fin) */
-#btnAllerTrouver { position: relative; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-#btnAllerTrouver::after {
-  content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: #8b7bff; opacity: 0; pointer-events: none;
-}
-#btnAllerTrouver.appuiExpress::after { opacity: 1; animation: remplirExpress 3.8s linear forwards; }
-@keyframes remplirExpress { to { width: 100%; } }
 #expressBarre {
   display: none; flex: none; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
   background: #1a1738; border-bottom: 3px solid #8b7bff;
@@ -980,14 +988,27 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <p id="resume"></p>
     <button id="etatEnLigne" class="lien gestionSeule" hidden></button>
   </div>
+  <div id="accueilVide" hidden>
+    <b>Scannez le QR code du magasin</b>
+    Il est affiché en rayon : le plan du magasin s’ouvre ici et vous trouvez vos produits.
+  </div>
+  <button id="btnProMagasins" class="grosBouton pro gestionSeule">
+    <span>🏪</span><b>Mes magasins</b><small id="proResume"></small>
+  </button>
+  <button id="btnProNouveau" class="grosBouton gestionSeule">
+    <span>＋</span><b>Nouveau magasin</b><small>Dessinez le plan, imprimez le QR code</small>
+  </button>
   <button id="btnAllerTrouver" class="grosBouton principal">
     <span>🔎</span><b>Trouver un article</b><small>Scannez ou cherchez un produit : son emplacement s'affiche</small>
   </button>
-  <button id="btnAllerEdition" class="grosBouton">
-    <span>✏️</span><b>Mode édition</b><small>Espaces, rayons, lignes et étiquettes</small>
-  </button>
-  <button id="btnReprendre" class="reprendre" hidden></button>
-  <div id="guide" class="gestionSeule" hidden></div>
+  <details id="avance" class="gestionSeule">
+    <summary>⚙ Avancé</summary>
+    <button id="btnAllerEdition" class="grosBouton">
+      <span>✏️</span><b>Mode édition</b><small>Espaces, rayons, lignes et étiquettes</small>
+    </button>
+    <button id="btnReprendre" class="reprendre" hidden></button>
+    <div id="guide" class="gestionSeule" hidden></div>
+  </details>
   <button id="btnReglages" class="lien">⚙ Réglages</button>
 </section>
 <section id="ecranPlan">
@@ -2919,11 +2940,51 @@ function afficherAccueil() {
   if (e) $('btnReprendre').textContent = `↩ Reprendre : ${nomEspace(e)} · ${nomRayon(donnees.rayon)}`;
   $('etatCloud').textContent = !donnees.cloud ? 'Pas encore de compte'
     : donnees.cloud.derniere ? `Dernière sauvegarde : ${dateCourte(donnees.cloud.derniere)}` : 'Compte créé, rien de sauvegardé';
-  // Nom du magasin (s'il est défini) à la place de « Etika »
-  $('titreAccueil').textContent = donnees.magasin || 'Etika';
-  $('deviseAccueil').textContent = donnees.magasin ? 'Trouvez vos produits avec Etika' : 'Le plan de vos étiquettes';
-  majIndicateur();
-  afficherGuide();
+// Client : nom du magasin à la place de « Etika » ; gestionnaire : « Espace pro »
+$('titreAccueil').textContent = gestion ? 'Espace pro' : donnees.magasin || 'Etika';
+$('deviseAccueil').textContent = gestion ? 'Vos magasins Etika'
+  : donnees.magasin ? 'Trouvez vos produits avec Etika' : 'Le plan de vos étiquettes';
+majIndicateur();
+afficherGuide();
+majAccueil();
+}
+// Chiffres du poste de contrôle : clients actifs, total par mois, abonnements à renouveler
+// (utilisés par « Mes magasins » et par l'accueil Espace pro)
+function syntheseMagasins() {
+  let actifs = 0, total = 0, aRenouveler = 0;
+  magasinsExpress.forEach(m => {
+    const cle = etatAbo(m).cle;
+    if (['actif', 'bientot', 'libre'].includes(cle)) {
+      actifs++;
+      total += tarifMagasin(m);
+    }
+    if (['bientot', 'expire'].includes(cle)) aRenouveler++;
+  });
+  const n = magasinsExpress.length;
+  const texte = n ? `${actifs} actif${actifs > 1 ? 's' : ''} sur ${n} · ${total} €/mois`
+    + (aRenouveler ? ` · ⚠ ${aRenouveler} à renouveler` : '') : 'Vos plans Express, un par client';
+  return { n, actifs, total, aRenouveler, texte };
+}
+// Bouton « Mes magasins » de l'accueil Espace pro : le résumé, entouré d'orange s'il y a des abonnements à renouveler
+function majResumePro() {
+  const s = syntheseMagasins();
+  $('proResume').textContent = s.n ? s.texte : 'Aucun magasin pour l’instant';
+  $('btnProMagasins').classList.toggle('alerte', s.aRenouveler > 0);
+}
+// Deux accueils dans la même appli :
+// - client (consultation) : le nom du magasin et « Trouver un article » ; sans QR code scanné, un message explique quoi faire ;
+// - Espace pro (gestion) : « Mes magasins » en tête, les abonnements relus une fois par lancement.
+function majAccueil() {
+  const vide = !gestion && !donnees.source && !donnees.articles.length && !codeRecu; // visiteur arrivé sans QR code : rien à chercher
+  $('accueilVide').hidden = !vide;
+  $('btnAllerTrouver').hidden = vide;
+  if (!gestion) return;
+  chargerListeMagasins().then(() => {
+    majResumePro();
+    if (document.body.dataset.abonnementsLus || !navigator.onLine || !magasinsExpress.length) return;
+    document.body.dataset.abonnementsLus = '1';
+    actualiserAbonnements();
+  });
 }
 // Mode édition : rayons de l'espace choisi en haut, carte des espaces et schéma du magasin en bas.
 // Mode « Organiser » : on coche des rayons puis on touche l'espace où les ranger.
@@ -4434,7 +4495,7 @@ async function chargerExpress(id = expressId) {
   completer();
   sauver();
 }
-// Appui long sur « Trouver un article » : ouvre « Mes magasins » (le poste de contrôle).
+// Espace pro (« Mes magasins » ou « Nouveau magasin ») : ouvre le poste de contrôle.
 // Les vraies données restent intactes.
 async function demarrerExpress() {
   if (flux) fermerCamera();
@@ -4587,6 +4648,7 @@ async function chargerListeMagasins() {
 }
 function enregistrerListeMagasins() {
   if (base) base.transaction('etat', 'readwrite').objectStore('etat').put(magasinsExpress, 'expressMagasins');
+  majResumePro(); // l'accueil Espace pro montre toujours les chiffres à jour
 }
 // Résumé d'un magasin pour sa carte (sans ouvrir ses données).
 // L'abonnement (fin, suspendu, tarif) vit dans la fiche : il est gardé d'une mise à jour à l'autre.
@@ -4618,7 +4680,7 @@ function majFicheMagasin() {
   enregistrerListeMagasins();
 }
 // Poste de contrôle « Mes magasins » : une carte carrée par client (étape, taille, abonnement).
-// En haut : clients actifs, total par mois, abonnements à renouveler.
+// En haut : le résumé de syntheseMagasins (clients actifs, total par mois, abonnements à renouveler).
 function ouvrirMagasins() {
   const liste = $('magasinsListe'), tries = [...magasinsExpress].sort((a, b) => b.maj - a.maj);
   const etapes = { plan: '1/3 · Plan', remplir: '2/3 · Remplissage', fin: '✓ QR prêt' };
@@ -4628,14 +4690,10 @@ function ouvrirMagasins() {
     vide.textContent = 'Aucun magasin pour l’instant. Écrivez le nom du client ci-dessus, puis touchez « ＋ Créer ».';
     liste.append(vide);
   }
-  let actifs = 0, total = 0, aRenouveler = 0;
+  const synthese = syntheseMagasins();
   tries.forEach(m => {
     const abo = etatAbo(m), ouvert = express && m.id === expressId;
-    if (['actif', 'bientot', 'libre'].includes(abo.cle)) {
-      actifs++;
-      total += tarifMagasin(m);
-    }
-    if (['bientot', 'expire'].includes(abo.cle)) aRenouveler++;
+    // (les clients actifs et le total par mois sont comptés par syntheseMagasins)
     const carte = document.createElement('div'), etape = document.createElement('span'), nom = document.createElement('b');
     const detail = document.createElement('small'), statut = document.createElement('small');
     carte.className = `carteMagasin ${abo.cle}` + (ouvert ? ' ouvert' : '');
@@ -4651,10 +4709,7 @@ function ouvrirMagasins() {
     carte.append(etape, nom, detail, statut);
     liste.append(carte);
   });
-  $('magasinsResume').textContent = tries.length
-    ? `${actifs} actif${actifs > 1 ? 's' : ''} sur ${tries.length} · ${total} €/mois`
-      + (aRenouveler ? ` · ⚠ ${aRenouveler} à renouveler` : '')
-    : 'Vos plans Express, un par client';
+  $('magasinsResume').textContent = synthese.texte;
   $('magasinsQuitter').hidden = !express;
   $('magasins').hidden = false;
 }
@@ -6239,41 +6294,6 @@ $('btnRevoir').onclick = () => {
   ouvrirModaleClient();
 };
 ['btnCamera', 'btnRescanner', 'mcScanner'].forEach(id => $(id).addEventListener('click', () => $('btnRevoir').hidden = true));
-// Express est caché : appui long de 5 s sur « Trouver un article » (ouvre « Mes magasins »)
-const DUREE_APPUI_EXPRESS = 5000;
-let minuteurExpress = null, minuteurBarreExpress = null, appuiExpressFait = false, departAppuiExpress = null;
-function annulerAppuiExpress() {
-  clearTimeout(minuteurExpress);
-  clearTimeout(minuteurBarreExpress);
-  departAppuiExpress = null;
-  $('btnAllerTrouver').classList.remove('appuiExpress');
-}
-$('btnAllerTrouver').addEventListener('pointerdown', e => {
-  annulerAppuiExpress();
-  appuiExpressFait = false;
-  departAppuiExpress = { x: e.clientX, y: e.clientY };
-  // La barre n'apparaît qu'après 1,2 s : un simple appui ne montre rien
-  minuteurBarreExpress = setTimeout(() => $('btnAllerTrouver').classList.add('appuiExpress'), DUREE_APPUI_EXPRESS - 3800);
-  minuteurExpress = setTimeout(() => {
-    appuiExpressFait = true;
-    annulerAppuiExpress();
-    if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
-    demarrerExpress();
-  }, DUREE_APPUI_EXPRESS);
-});
-// Le doigt glisse (défilement) : ce n'est plus un appui long
-$('btnAllerTrouver').addEventListener('pointermove', e => {
-  if (departAppuiExpress && Math.hypot(e.clientX - departAppuiExpress.x, e.clientY - departAppuiExpress.y) > 12) annulerAppuiExpress();
-});
-['pointerup', 'pointerleave', 'pointercancel'].forEach(type => $('btnAllerTrouver').addEventListener(type, annulerAppuiExpress));
-// Après un appui long réussi, le relâchement ne doit pas ouvrir la caméra de « Trouver »
-$('btnAllerTrouver').addEventListener('click', e => {
-  if (!appuiExpressFait) return;
-  appuiExpressFait = false;
-  e.stopImmediatePropagation();
-  e.preventDefault();
-}, true);
-$('btnAllerTrouver').addEventListener('contextmenu', e => e.preventDefault());
 $('expressSuite').onclick = expressSuite;
 $('expressPlan').onclick = () => allerA('magasin');
 $('expressQuitter').onclick = () => toast('Quitter Express ? Le plan reste gardé sur ce téléphone.', 'info', quitterExpress, 'Quitter', 6000);
@@ -6526,6 +6546,12 @@ $('btnAllerEdition').onclick = () => allerA('magasin');
 $('btnAllerTrouver').onclick = () => {
   allerA('trouver');
   basculerCamera();
+};
+// Espace pro : « Mes magasins » et « Nouveau magasin »
+$('btnProMagasins').onclick = demarrerExpress;
+$('btnProNouveau').onclick = async () => {
+  await demarrerExpress();
+  $('magasinNouveauNom').focus();
 };
 $('btnReprendre').onclick = () => allerA('rayon');
 $('btnCsvAccueil').onclick = exporterCsv;
