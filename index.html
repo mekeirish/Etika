@@ -596,6 +596,31 @@ html.clair .mcPanneau { fill: #f4f6f9; }
 html.clair .mcEtagere, html.clair .mcTab { stroke: #c4cdd8; }
 html.clair .mcPoint { fill: #b8c2ce; }
 html.clair .mcCible { stroke: #17202b; }
+#ecranMagasin .barreVue b { flex: 1; }
+#magAVerifier { padding: 8px 10px; border: 1px solid #ffb347; background: #4a3414; color: #ffd8a1; font-size: 13px; }
+#magAVerifier[hidden] { display: none; }
+#magListe { padding: 8px 12px; font-size: 14px; }
+.teteOutil { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.teteOutil > div { flex: 1; min-width: 0; }
+.teteOutil b { display: block; font-size: 15px; }
+.teteOutil small { display: block; color: #93a1b3; font-size: 12px; }
+.teteOutil > button { flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+.actionPrincipale { width: 100%; margin-bottom: 6px; padding: 13px; border-radius: 12px; font-size: 15px; }
+.grilleActions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.grilleActions button { padding: 10px 6px; font-size: 13px; }
+.champOutil {
+  width: 100%; margin-bottom: 8px; padding: 10px 12px; border: 1px solid #273241; border-radius: 10px;
+  background: #1a222d; color: #fff; font-size: 15px;
+}
+.champOutil:focus { outline: none; border-color: #2ee58c; }
+.titreOutil { margin: 10px 0 6px; color: #93a1b3; font-size: 12px; }
+.plusOutil { margin-top: 8px; padding-top: 8px; border-top: 1px solid #273241; }
+.pucePlacer { border-style: dashed !important; border-color: #ffb347 !important; color: #ffd8a1; }
+html.clair .champOutil { border-color: #d5dce5; background: #fff; color: #17202b; }
+html.clair .teteOutil small, html.clair .titreOutil { color: #5b6878; }
+html.clair .plusOutil { border-color: #d5dce5; }
+html.clair #magAVerifier { background: #fff3e0; color: #8a5300; }
+html.clair .pucePlacer { color: #8a5300; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -689,8 +714,8 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 </section>
 <section id="ecranPlan">
   <div class="barreVue">
-    <button id="planRetour" aria-label="Accueil">←</button>
-    <b>Plan du magasin</b>
+    <button id="planRetour" aria-label="Retour au plan du magasin">←</button>
+    <b>Rayons et espaces</b>
   </div>
   <div id="zoneRayons">
     <div class="enteteEspace">
@@ -717,8 +742,10 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 </section>
 <section id="ecranMagasin">
   <div class="barreVue">
-    <button id="magasinRetour" aria-label="Retour au plan">←</button>
-    <b>Schéma du magasin</b>
+    <button id="magasinRetour" aria-label="Accueil">←</button>
+    <b>Plan du magasin</b>
+    <button id="magAVerifier" hidden></button>
+    <button id="magListe" aria-label="Liste des rayons et des espaces">☰ Liste</button>
   </div>
   <svg id="grilleMagasin"></svg>
   <div id="outilsMagasin"></div>
@@ -2205,7 +2232,7 @@ function afficherResultat() {
   $('planMagasin').toggleAttribute('hidden', !surSchema);
   $('aidePlanMagasin').hidden = !surSchema;
   $('carteTrouver').toggleAttribute('hidden', surSchema);
-  if (surSchema) dessinerMagasin($('planMagasin'), { cible: a, recadrer: true, ici });
+  if (surSchema) dessinerMagasin($('planMagasin'), { cible: a, recadrer: true, ici, depuisEntree: true });
   else remplirCarte($('carteTrouver'), { cible: (espaceDe(a.rayon) || {}).id });
   if (surSchema && ici) {
     ligne('small', ici === a.rayon ? '🚶 Vous êtes déjà dans ce rayon'
@@ -2478,8 +2505,15 @@ function allerA(nouvelle) {
   if (vue === 'rayon' || vue === 'trouver') afficher();
   if (quitteEdition) publierAuto(); // on sort de l'édition : le plan en ligne est mis à jour
 }
-// Ouvre le schéma d'un rayon, au tableau 1, ligne 1
+// Ouvre le schéma d'un rayon, au tableau 1, ligne 1.
+// Un rayon pas encore placé sur le plan doit d'abord y être posé.
 function ouvrirRayon(r) {
+  if (gestion && !donnees.plan.rayons[r] && espaceDe(r)) {
+    allerA('magasin');
+    poserObjet(r);
+    toast(`📍 Placez d’abord « ${nomRayon(r)} » : glissez-le à sa place, puis « Relever »`, 'info', null, null, 6000);
+    return;
+  }
   donnees.rayon = r;
   const e = espaceDe(r);
   if (e) donnees.espace = e.id;
@@ -2617,12 +2651,9 @@ function ajouterEspace() {
   $('nomEspace').focus();
   $('nomEspace').select();
 }
-// Nouveau rayon : il s'ouvre directement, son nom est prêt à être tapé
+// Nouveau rayon : il se dessine sur le plan du magasin (il est donc toujours placé)
 function ajouterRayon(e) {
-  e.rayons.push(nouvelId());
-  ouvrirRayon(e.rayons[e.rayons.length - 1]);
-  $('titre').focus();
-  $('titre').select();
+  commencerDessin(e.id);
 }
 // Supprimer l'espace choisi, avec ses rayons et leurs étiquettes : deux appuis
 function supprimerEspace() {
@@ -2663,21 +2694,13 @@ function doubleAppui(bouton, texte, action) {
   remettre();
   action();
 }
-// Supprime le rayon ouvert et toutes ses étiquettes, puis revient au plan
+// Supprime le rayon ouvert et toutes ses étiquettes, puis revient au plan du magasin
 function supprimerRayon() {
-  const r = donnees.rayon, e = espaceDe(r) || espaceCourant();
+  const r = donnees.rayon;
   const nb = donnees.articles.filter(a => a.rayon === r).length;
   doubleAppui($('btnSupprRayon'), `Confirmer : supprimer « ${nomRayon(r)} » et ${pluriel(nb, 'étiquette')}`, () => {
-    donnees.articles = donnees.articles.filter(a => a.rayon !== r);
-    e.rayons = e.rayons.filter(x => x !== r);
-    delete donnees.noms[r];
-    delete donnees.tableaux[r];
-    Object.keys(donnees.lignes).forEach(cle => {
-      if (cle.startsWith(r + '-')) delete donnees.lignes[cle];
-    });
-    donnees.espace = e.id;
-    sauver();
-    allerA('plan');
+    effacerRayon(r);
+    allerA('magasin');
   });
 }
 // Supprime le tableau ouvert et ses étiquettes ; les tableaux suivants sont renumérotés.
@@ -2874,7 +2897,8 @@ function chercherPlace(objet, x, y, q) {
 // Dessine le schéma du magasin.
 // options : vue (zone visible), recadrer (cadrer sur les rayons placés), selection (objet choisi),
 // cible (étiquette recherchée : son rayon ressort, son tableau clignote en jaune),
-// ici (rayon où se trouve le client : repère « Vous êtes ici » et chemin jusqu'à la cible)
+// ici (rayon où se trouve le client : repère « Vous êtes ici » et chemin jusqu'à la cible),
+// depuisEntree (sans « ici » : chemin depuis l'entrée), retourner (plan tourné d'un demi-tour)
 function dessinerMagasin(svg, options = {}) {
   const plan = donnees.plan, C = CASE;
   let vue = options.vue;
@@ -2956,9 +2980,11 @@ function dessinerMagasin(svg, options = {}) {
       'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan'
     }, nomRayon(r));
   });
-  // Client venu par un QR code : « Vous êtes ici » et chemin dans les allées jusqu'au produit
-  if (options.ici && plan.rayons[options.ici] && espaceDe(options.ici)) {
-    const depart = devantRayon(options.ici);
+  // Chemin jusqu'au produit : depuis « Vous êtes ici » (QR d'un rayon), sinon depuis l'entrée
+  const iciOk = options.ici && plan.rayons[options.ici] && espaceDe(options.ici);
+  const depart = iciOk ? devantRayon(options.ici)
+    : options.depuisEntree && plan.entree ? [plan.entree.x, plan.entree.y] : null;
+  if (depart) {
     const arrivee = options.cible && plan.rayons[options.cible.rayon]
       ? devantRayon(options.cible.rayon, options.cible.tableau) : null;
     const chemin = arrivee && cheminMagasin(depart, arrivee);
@@ -2972,11 +2998,22 @@ function dessinerMagasin(svg, options = {}) {
       });
       svgEl(trait, 'animate', { attributeName: 'stroke-dashoffset', from: 18, to: 0, dur: '1s', repeatCount: 'indefinite' });
     }
-    const cx = depart[0] * C + C / 2, cy = depart[1] * C + C / 2;
-    const halo = svgEl(svg, 'circle', { cx, cy, r: 7, class: 'iciPlan', 'fill-opacity': .3, 'pointer-events': 'none' });
-    svgEl(halo, 'animate', { attributeName: 'r', values: '5;10;5', dur: '1.6s', repeatCount: 'indefinite' });
-    svgEl(svg, 'circle', { cx, cy, r: 4, class: 'iciPlan', 'pointer-events': 'none' });
-    svgEl(svg, 'text', { x: cx, y: cy - 9, 'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan texteIci' }, 'Vous êtes ici');
+    if (iciOk) {
+      const cx = depart[0] * C + C / 2, cy = depart[1] * C + C / 2;
+      const halo = svgEl(svg, 'circle', { cx, cy, r: 7, class: 'iciPlan', 'fill-opacity': .3, 'pointer-events': 'none' });
+      svgEl(halo, 'animate', { attributeName: 'r', values: '5;10;5', dur: '1.6s', repeatCount: 'indefinite' });
+      svgEl(svg, 'circle', { cx, cy, r: 4, class: 'iciPlan', 'pointer-events': 'none' });
+      svgEl(svg, 'text', { x: cx, y: cy - 9, 'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan texteIci' }, 'Vous êtes ici');
+    }
+  }
+  // Plan retourné (client) : l'entrée en bas de l'écran, les textes restent à l'endroit
+  if (options.retourner) {
+    const g = document.createElementNS(NS, 'g'), cx = vue.x + vue.l / 2, cy = vue.y + vue.h / 2;
+    g.setAttribute('transform', `rotate(180 ${cx} ${cy})`);
+    [...svg.childNodes].forEach(n => g.append(n));
+    svg.append(g);
+    g.querySelectorAll('text').forEach(t => t.setAttribute('transform',
+      `rotate(180 ${t.getAttribute('x')} ${Number(t.getAttribute('y')) - 2.5})`));
   }
 }
 // Carreau d'allée devant un tableau (par défaut celui du milieu), côté étiquettes
@@ -3016,7 +3053,7 @@ function iciActuel() {
   const ici = donnees.ici;
   return ici && Date.now() - ici.t < 2 * 3600 * 1000 && donnees.plan.rayons[ici.r] && espaceDe(ici.r) ? ici.r : null;
 }
-// Éditeur : grille en haut, outils en bas
+// Éditeur : le plan en haut, la barre d'actions (selon ce qui est touché) en bas
 function afficherMagasin() {
   const svg = $('grilleMagasin'), plan = donnees.plan;
   afficherOutilsMagasin(); // d'abord le tiroir : la grille prend ensuite la place qui reste
@@ -3035,11 +3072,14 @@ function afficherMagasin() {
     const l = Math.max(zone.l * CASE, zone.h * CASE * rapport) + CASE, h = l / rapport;
     editeur.vue = { x: (zone.x + zone.l / 2) * CASE - l / 2, y: (zone.y + zone.h / 2) * CASE - h / 2, l, h };
   }
-  dessinerMagasin(svg, { vue: editeur.vue, selection: editeur.selection });
+  redessinerEditeur();
+  majAVerifier();
 }
-// Tiroir d'outils : objet choisi (tourner, retirer), rayons par espace, entrée, taille du magasin
+// Barre d'actions du plan, selon ce qui est touché :
+// rien → ＋ Rayon, Entrée, Taille, rayons à placer ; dessin → nom, espace, côté des étiquettes, Valider ;
+// un rayon → Relever, Retourner, Tourner, ± tableau, Dos à dos, ⋯ ; l'entrée → Retirer
 function afficherOutilsMagasin() {
-  const outils = $('outilsMagasin'), plan = donnees.plan, choix = editeur.selection;
+  const outils = $('outilsMagasin'), plan = donnees.plan, choix = editeur.selection, d = editeur.dessin;
   const creer = (balise, texte, classe, parent) => {
     const e = document.createElement(balise);
     if (texte) e.textContent = texte;
@@ -3047,39 +3087,147 @@ function afficherOutilsMagasin() {
     parent.append(e);
     return e;
   };
-  outils.textContent = '';
-  const sel = creer('div', '', 'selMagasin', outils);
-  if (choix === 'entree') {
-    creer('b', '🚪 Entrée', '', sel);
-    creer('button', '🗑 Retirer', '', sel).onclick = retirerDuSchema;
-  } else if (choix) {
-    creer('b', `${nomRayon(choix)} · ${pluriel(nbTableaux(choix), 'tableau')}`.replace('tableaus', 'tableaux'), '', sel);
-    creer('button', '⟳ Tourner', '', sel).onclick = tournerRayon;
-    creer('button', '🗑 Retirer', '', sel).onclick = retirerDuSchema;
-  } else {
-    creer('p', 'Touchez un rayon pour le poser · glissez pour le déplacer · deux doigts pour zoomer', 'aide', sel);
-  }
-  donnees.espaces.forEach(e => {
-    const groupe = creer('div', '', 'groupeEspace', outils), titre = creer('h4', '', '', groupe);
-    creer('span', '', 'pastilleCouleur', titre).style.background = COULEURS_ESPACES[donnees.espaces.indexOf(e) % COULEURS_ESPACES.length];
-    titre.append(nomEspace(e));
-    const puces = creer('div', '', 'puces', groupe);
-    e.rayons.forEach(r => {
-      const place = !!plan.rayons[r];
-      const puce = creer('button', `${place ? '✓' : '＋'} ${nomRayon(r)}`, 'puceRayon', puces);
-      if (place) puce.style.borderColor = couleurEspace(r);
-      if (choix === r) puce.classList.add('principal');
-      puce.onclick = () => place ? choisirObjet(r) : poserObjet(r);
+  const tete = (titre, detail, fermer) => {
+    const t = creer('div', '', 'teteOutil', outils), bloc = creer('div', '', '', t);
+    creer('b', titre, '', bloc);
+    if (detail) creer('small', detail, '', bloc);
+    if (fermer) {
+      const x = creer('button', '✕', '', t);
+      x.setAttribute('aria-label', 'Fermer');
+      x.onclick = fermer;
+    }
+  };
+  const pucesEspaces = (actif, choisir) => {
+    const puces = creer('div', '', 'puces', outils);
+    donnees.espaces.forEach((e, i) => {
+      const p = creer('button', nomEspace(e), 'puceRayon', puces);
+      p.style.borderColor = COULEURS_ESPACES[i % COULEURS_ESPACES.length];
+      if (e.id === actif) p.classList.add('principal');
+      p.onclick = () => choisir(e);
     });
-  });
-  const autres = creer('div', '', 'puces', creer('div', '', 'groupeEspace', outils));
-  const entree = creer('button', `${plan.entree ? '✓' : '＋'} 🚪 Entrée`, 'puceRayon', autres);
-  entree.onclick = () => plan.entree ? choisirObjet('entree') : poserObjet('entree');
-  // Taille du magasin : deux croix (agrandir / réduire), chaque flèche ajoute ou retire une rangée de ce côté
-  const taille = creer('div', '', 'tailleMagasin', outils);
-  creer('b', `Magasin ${plan.l} × ${plan.h} m`, 'dimMagasin', taille);
+  };
+  outils.textContent = '';
+
+  // 1. Dessin d'un nouveau rayon
+  if (d) {
+    const n = d.cases.length;
+    tete('Nouveau rayon', n ? `${pluriel(n, 'tableau').replace('tableaus', 'tableaux')} · glissez à nouveau pour recommencer`
+      : 'Glissez le doigt sur les carreaux : 1 carreau = 1 tableau', annulerDessin);
+    const nom = creer('input', '', 'champOutil', outils);
+    nom.id = 'dessinNom';
+    nom.placeholder = 'Nom du rayon (ex. : Biscuits)';
+    nom.value = d.nom || '';
+    nom.enterKeyHint = 'done';
+    nom.oninput = () => d.nom = nom.value;
+    creer('p', 'Espace', 'titreOutil', outils);
+    pucesEspaces(d.espace, e => {
+      d.espace = e.id;
+      afficherOutilsMagasin();
+    });
+    const actions = creer('div', '', 'grilleActions', outils);
+    actions.style.marginTop = '10px';
+    const cote = creer('button', '⇅ Étiquettes de l’autre côté', '', actions);
+    cote.disabled = !n;
+    cote.onclick = () => {
+      d.q = n > 1 ? (d.q + 2) % 4 : (d.q + 1) % 4;
+      redessinerEditeur();
+    };
+    const valider = creer('button', '✓ Valider', 'principal', actions);
+    valider.disabled = !n;
+    valider.onclick = validerDessin;
+    return;
+  }
+
+  // 2. Un rayon choisi
+  if (choix && choix !== 'entree' && plan.rayons[choix]) {
+    const e = espaceDe(choix);
+    tete(nomRayon(choix), `${pluriel(nbTableaux(choix), 'tableau').replace('tableaus', 'tableaux')} · ${nomEspace(e)}`, () => {
+      editeur.selection = null;
+      editeur.plus = false;
+      afficherMagasin();
+    });
+    creer('button', '📷 Relever les étiquettes', 'principal actionPrincipale', outils).onclick = () => ouvrirRayon(choix);
+    const actions = creer('div', '', 'grilleActions', outils);
+    creer('button', '⇄ Retourner', '', actions).onclick = () => retournerRayon(choix);
+    creer('button', '⟳ Tourner', '', actions).onclick = tournerRayon;
+    creer('button', '＋ Tableau', '', actions).onclick = () => changerLongueur(choix, 1);
+    creer('button', '− Tableau', '', actions).onclick = () => changerLongueur(choix, -1);
+    creer('button', '⧉ Dos à dos', '', actions).onclick = () => dosADos(choix);
+    creer('button', editeur.plus ? '⋯ Moins' : '⋯ Plus', '', actions).onclick = () => {
+      editeur.plus = !editeur.plus;
+      afficherOutilsMagasin();
+    };
+    if (editeur.plus) {
+      const plus = creer('div', '', 'plusOutil', outils);
+      const nom = creer('input', '', 'champOutil', plus);
+      nom.placeholder = 'Nom du rayon';
+      nom.value = donnees.noms[choix] || '';
+      nom.enterKeyHint = 'done';
+      nom.onchange = () => {
+        if (nom.value.trim()) donnees.noms[choix] = nom.value.trim();
+        else delete donnees.noms[choix];
+        sauver();
+        afficherMagasin();
+      };
+      creer('p', 'Espace du rayon', 'titreOutil', plus);
+      pucesEspaces(e && e.id, cible => {
+        donnees.espaces.forEach(x => x.rayons = x.rayons.filter(r => r !== choix));
+        cible.rayons.push(choix);
+        sauver();
+        afficherMagasin();
+      });
+      const bas = creer('div', '', 'grilleActions', outils);
+      bas.style.marginTop = '10px';
+      creer('button', 'Retirer du plan', '', bas).onclick = retirerDuSchema;
+      const suppr = creer('button', '🗑 Supprimer', 'danger', bas);
+      suppr.onclick = () => {
+        const nb = donnees.articles.filter(a => a.rayon === choix).length;
+        doubleAppui(suppr, `Confirmer (${pluriel(nb, 'étiquette')})`, () => {
+          effacerRayon(choix);
+          afficherMagasin();
+          toast('Rayon supprimé', 'info');
+        });
+      };
+    }
+    return;
+  }
+
+  // 3. L'entrée choisie
+  if (choix === 'entree') {
+    tete('🚪 Entrée', 'Glissez-la à sa place sur le plan', () => {
+      editeur.selection = null;
+      afficherMagasin();
+    });
+    creer('button', 'Retirer l’entrée', '', outils).onclick = retirerDuSchema;
+    return;
+  }
+
+  // 4. Rien de choisi
+  editeur.selection = null;
+  creer('p', 'Touchez un rayon pour agir dessus · glissez le fond pour vous déplacer · deux doigts pour zoomer', 'aide', outils);
+  const actions = creer('div', '', 'grilleActions', outils);
+  creer('button', '＋ Rayon', 'principal', actions).onclick = () => commencerDessin(espaceCourant().id);
+  creer('button', plan.entree ? '🚪 Entrée' : '＋ 🚪 Entrée', '', actions).onclick = () =>
+    plan.entree ? choisirObjet('entree') : poserObjet('entree');
+  const aPlacer = donnees.espaces.flatMap(e => e.rayons).filter(r => !plan.rayons[r]);
+  if (aPlacer.length) {
+    creer('p', `À placer sur le plan (${aPlacer.length}) : touchez pour le poser, puis glissez-le`, 'titreOutil', outils);
+    const puces = creer('div', '', 'puces', outils);
+    aPlacer.forEach(r => {
+      creer('button', `＋ ${nomRayon(r)}`, 'puceRayon pucePlacer', puces).onclick = () => poserObjet(r);
+    });
+  }
+  const taille = creer('button', editeur.taille ? '📐 Taille du magasin ▴' : '📐 Taille du magasin ▾', 'lien', outils);
+  taille.style.cssText = 'display:block;width:100%;margin-top:8px';
+  taille.onclick = () => {
+    editeur.taille = !editeur.taille;
+    afficherOutilsMagasin();
+  };
+  if (!editeur.taille) return;
+  const zone = creer('div', '', 'tailleMagasin', outils);
+  creer('b', `Magasin ${plan.l} × ${plan.h} m`, 'dimMagasin', zone);
   [['＋', 1, 'Agrandir'], ['−', -1, 'Réduire']].forEach(([signe, pas, libelle]) => {
-    const bloc = creer('div', '', 'blocCroix', taille);
+    const bloc = creer('div', '', 'blocCroix', zone);
     creer('small', libelle, '', bloc);
     const croix = creer('div', '', 'croix', bloc);
     creer('span', signe, 'centreCroix', croix);
@@ -3170,7 +3318,7 @@ function redimensionner(cote, pas) {
   afficherMagasin();
 }
 // Gestes sur la grille : glisser un objet (aimanté), glisser le fond (déplacer la vue),
-// deux doigts (zoom), toucher le fond (désélectionner)
+// deux doigts (zoom), toucher le fond (désélectionner) ; en mode dessin : glisser sur les carreaux
 function brancherEditeurMagasin() {
   const svg = $('grilleMagasin'), doigts = new Map();
   let geste = null;
@@ -3190,10 +3338,24 @@ function brancherEditeurMagasin() {
       };
       return;
     }
+    // Dessin d'un rayon : le doigt trace une ligne de carreaux libres
+    if (editeur.dessin) {
+      const p = point(e.clientX, e.clientY), depart = [Math.floor(p.x / CASE), Math.floor(p.y / CASE)];
+      if (!caseLibre(...depart)) {
+        geste = { type: 'vue', depart: [e.clientX, e.clientY], vue0: { ...editeur.vue }, bouge: true };
+        return;
+      }
+      geste = { type: 'dessin', depart };
+      editeur.dessin.cases = [depart];
+      editeur.dessin.q = qParDefaut(editeur.dessin.cases);
+      redessinerEditeur();
+      return;
+    }
     const cible = e.target.closest('[data-rayon], [data-objet]');
     if (cible) {
       const objet = cible.dataset.rayon ? Number(cible.dataset.rayon) : 'entree';
       const place = objet === 'entree' ? donnees.plan.entree : donnees.plan.rayons[objet];
+      if (editeur.selection !== objet) editeur.plus = false;
       editeur.selection = objet;
       geste = { type: 'objet', objet, depart: point(e.clientX, e.clientY), x0: place.x, y0: place.y };
       afficherMagasin();
@@ -3213,13 +3375,28 @@ function brancherEditeurMagasin() {
         x: geste.milieu.x - (geste.milieu.x - geste.vue0.x) * k, y: geste.milieu.y - (geste.milieu.y - geste.vue0.y) * k,
         l, h: geste.vue0.h * k
       };
-      dessinerMagasin(svg, { vue: editeur.vue, selection: editeur.selection });
+      redessinerEditeur();
     } else if (geste.type === 'vue') {
       const k = geste.vue0.l / svg.getBoundingClientRect().width;
       const dx = e.clientX - geste.depart[0], dy = e.clientY - geste.depart[1];
       if (Math.hypot(dx, dy) > 6) geste.bouge = true;
       editeur.vue = { ...geste.vue0, x: geste.vue0.x - dx * k, y: geste.vue0.y - dy * k };
-      dessinerMagasin(svg, { vue: editeur.vue, selection: editeur.selection });
+      redessinerEditeur();
+    } else if (geste.type === 'dessin') {
+      const p = point(e.clientX, e.clientY), [sx, sy] = geste.depart;
+      const dx = Math.floor(p.x / CASE) - sx, dy = Math.floor(p.y / CASE) - sy;
+      const horizontal = Math.abs(dx) >= Math.abs(dy), longueur = Math.min(40, Math.abs(horizontal ? dx : dy));
+      const pas = Math.sign(horizontal ? dx : dy), cases = [[sx, sy]];
+      for (let i = 1; i <= longueur; i++) {
+        const c = horizontal ? [sx + pas * i, sy] : [sx, sy + pas * i];
+        if (!caseLibre(...c)) break; // on s'arrête au premier obstacle
+        cases.push(c);
+      }
+      if (cases.length !== editeur.dessin.cases.length || cases[cases.length - 1] + '' !== editeur.dessin.cases[editeur.dessin.cases.length - 1] + '') {
+        editeur.dessin.cases = cases;
+        editeur.dessin.q = qParDefaut(cases);
+        redessinerEditeur();
+      }
     } else if (geste.type === 'objet') {
       const p = point(e.clientX, e.clientY);
       const x = geste.x0 + Math.round((p.x - geste.depart.x) / CASE);
@@ -3230,7 +3407,7 @@ function brancherEditeurMagasin() {
       if (!positionValide(geste.objet, nouvelle)) return; // place prise ou hors du magasin
       if (geste.objet === 'entree') donnees.plan.entree = nouvelle;
       else donnees.plan.rayons[geste.objet] = nouvelle;
-      dessinerMagasin(svg, { vue: editeur.vue, selection: editeur.selection });
+      redessinerEditeur();
     }
   };
   const fin = e => {
@@ -3239,8 +3416,11 @@ function brancherEditeurMagasin() {
       geste = null; // fin du zoom : on attend un nouveau geste
       return;
     }
-    if (geste && geste.type === 'vue' && !geste.bouge) {
+    if (geste && geste.type === 'dessin') {
+      afficherOutilsMagasin();
+    } else if (geste && geste.type === 'vue' && !geste.bouge) {
       editeur.selection = null;
+      editeur.plus = false;
       afficherMagasin();
     } else if (geste && geste.type === 'objet') {
       sauver();
@@ -3250,6 +3430,129 @@ function brancherEditeurMagasin() {
   };
   svg.onpointerup = fin;
   svg.onpointercancel = fin;
+}
+// Plan de l'éditeur + le rayon en cours de dessin (carreaux jaunes, trait épais côté étiquettes)
+function redessinerEditeur() {
+  const svg = $('grilleMagasin'), d = editeur.dessin, C = CASE;
+  dessinerMagasin(svg, { vue: editeur.vue, selection: editeur.selection });
+  if (!d || !d.cases.length) return;
+  const [fx, fy] = DIRECTIONS[(d.q + 1) % 4], g = svgEl(svg, 'g', { 'pointer-events': 'none' });
+  d.cases.forEach(([x, y]) => {
+    svgEl(g, 'rect', {
+      x: x * C + 1, y: y * C + 1, width: C - 2, height: C - 2, rx: 2, fill: '#ffd166', 'fill-opacity': .4,
+      stroke: '#ffd166', 'stroke-width': 1.2
+    });
+    const ax = x * C + C / 2 + fx * (C / 2 - 2), ay = y * C + C / 2 + fy * (C / 2 - 2);
+    svgEl(g, 'line', {
+      ...(fx ? { x1: ax, x2: ax, y1: y * C + 3, y2: y * C + C - 3 } : { x1: x * C + 3, x2: x * C + C - 3, y1: ay, y2: ay }),
+      stroke: '#ffd166', 'stroke-width': 3.5, 'stroke-linecap': 'round'
+    });
+  });
+  const xs = d.cases.map(c => c[0]), ys = d.cases.map(c => c[1]);
+  svgEl(g, 'text', {
+    x: (Math.min(...xs) + Math.max(...xs) + 1) / 2 * C, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2 * C + 3,
+    'font-size': 8, 'text-anchor': 'middle', class: 'nomPlan'
+  }, String(d.cases.length));
+}
+// Carreau dans le magasin, sans rayon (sauf le rayon « sauf ») ni entrée ?
+function caseLibre(x, y, sauf) {
+  const plan = donnees.plan;
+  if (x < 0 || y < 0 || x >= plan.l || y >= plan.h) return false;
+  if (plan.entree && plan.entree.x === x && plan.entree.y === y) return false;
+  return !Object.entries(plan.rayons).some(([id, p]) => Number(id) !== sauf && espaceDe(Number(id))
+    && casesRayon(Number(id), p).some(c => c[0] === x && c[1] === y));
+}
+// Côté des étiquettes proposé pour un rayon dessiné : vers l'allée libre
+// (horizontal : en bas sinon en haut ; vertical : à gauche sinon à droite)
+function qParDefaut(cases) {
+  const horizontal = cases.length < 2 || cases[0][1] === cases[1][1];
+  const libre = (dx, dy) => cases.every(([x, y]) => caseLibre(x + dx, y + dy));
+  if (horizontal) return libre(0, 1) || !libre(0, -1) ? 0 : 2;
+  return libre(-1, 0) || !libre(1, 0) ? 1 : 3;
+}
+// « ＋ Rayon » : on passe en mode dessin (l'espace proposé est celui choisi)
+function commencerDessin(espace) {
+  if (vue !== 'magasin') allerA('magasin');
+  editeur.dessin = { espace, cases: [], q: 0, nom: '' };
+  editeur.selection = null;
+  editeur.plus = false;
+  afficherMagasin();
+}
+function annulerDessin() {
+  editeur.dessin = null;
+  afficherMagasin();
+}
+// Crée le rayon dessiné : un tableau par carreau, placé et orienté comme sur le plan
+function validerDessin() {
+  const d = editeur.dessin;
+  if (!d || !d.cases.length) return;
+  const e = donnees.espaces.find(x => x.id === d.espace) || espaceCourant(), r = nouvelId();
+  const [dx, dy] = DIRECTIONS[d.q];
+  const tri = d.cases.slice().sort((a, b) => (a[0] - b[0]) * dx + (a[1] - b[1]) * dy); // T1 en premier
+  e.rayons.push(r);
+  if ((d.nom || '').trim()) donnees.noms[r] = d.nom.trim();
+  donnees.tableaux[r] = d.cases.length;
+  donnees.plan.rayons[r] = { x: tri[0][0], y: tri[0][1], q: d.q };
+  donnees.espace = e.id;
+  editeur.dessin = null;
+  editeur.selection = r;
+  sauver();
+  afficherMagasin();
+  toast(`✓ ${nomRayon(r)} créé · ${pluriel(d.cases.length, 'tableau').replace('tableaus', 'tableaux')}`, 'info');
+}
+// Mêmes carreaux, étiquettes de l'autre côté (T1 passe à l'autre bout : il reste à gauche face aux étiquettes)
+function retournerRayon(r) {
+  const p = donnees.plan.rayons[r], cases = casesRayon(r, p), [x, y] = cases[cases.length - 1];
+  donnees.plan.rayons[r] = cases.length > 1 ? { x, y, q: (p.q + 2) % 4 } : { ...p, q: (p.q + 2) % 4 };
+  sauver();
+  afficherMagasin();
+}
+// ＋ / − un tableau au bout du rayon (on ne retire qu'un tableau vide)
+function changerLongueur(r, pas) {
+  const p = donnees.plan.rayons[r], n = nbTableaux(r), [dx, dy] = DIRECTIONS[p.q];
+  if (pas > 0) {
+    if (!caseLibre(p.x + dx * n, p.y + dy * n, r)) return toast('Pas de place au bout du rayon', 'info');
+    donnees.tableaux[r] = n + 1;
+  } else {
+    if (n <= 1) return;
+    if (donnees.articles.some(a => a.rayon === r && a.tableau === n)) {
+      return toast(`Le tableau ${n} contient des étiquettes : videz-le d’abord`, 'info');
+    }
+    donnees.tableaux[r] = n - 1;
+    delete donnees.lignes[r + '-' + n];
+  }
+  sauver();
+  afficherMagasin();
+}
+// Crée le rayon d'en face, collé dos à dos (même longueur, étiquettes de l'autre côté, même espace)
+function dosADos(r) {
+  const p = donnees.plan.rayons[r], cases = casesRayon(r, p), [fx, fy] = DIRECTIONS[(p.q + 1) % 4];
+  const neuves = cases.map(([x, y]) => [x - fx, y - fy]);
+  if (!neuves.every(c => caseLibre(...c))) return toast('Pas de place derrière ce rayon', 'info');
+  const e = espaceDe(r), n = nouvelId(), [ax, ay] = neuves[neuves.length - 1];
+  e.rayons.push(n);
+  donnees.tableaux[n] = cases.length;
+  donnees.plan.rayons[n] = { x: ax, y: ay, q: (p.q + 2) % 4 };
+  editeur.selection = n;
+  editeur.plus = true; // pour le nommer tout de suite
+  sauver();
+  afficherMagasin();
+  toast(`⧉ ${nomRayon(n)} créé dos à dos avec ${nomRayon(r)}`, 'info');
+}
+// Supprime un rayon, ses étiquettes et sa place sur le plan
+function effacerRayon(r) {
+  const e = espaceDe(r) || espaceCourant();
+  donnees.articles = donnees.articles.filter(a => a.rayon !== r);
+  e.rayons = e.rayons.filter(x => x !== r);
+  delete donnees.noms[r];
+  delete donnees.tableaux[r];
+  delete donnees.plan.rayons[r];
+  Object.keys(donnees.lignes).forEach(cle => {
+    if (cle.startsWith(r + '-')) delete donnees.lignes[cle];
+  });
+  donnees.espace = e.id;
+  if (editeur.selection === r) editeur.selection = null;
+  sauver();
 }
 // Mode « Organiser » du plan : rayons cochés (de l'espace affiché) à ranger dans un autre espace
 let organiser = { actif: false, choix: new Set(), appuiLong: {} };
@@ -3888,11 +4191,17 @@ function gererRetour() {
     fermerCamera();
     return true;
   }
+  if (vue === 'magasin' && (editeur.dessin || editeur.selection)) {
+    editeur.dessin = null;
+    editeur.selection = null;
+    afficherMagasin();
+    return true;
+  }
   if (organiser.actif) {
     quitterOrganiser();
     return true;
   }
-  const parent = { rayon: 'plan', magasin: 'plan', plan: 'accueil', trouver: 'accueil' }[vue];
+  const parent = { rayon: 'magasin', plan: 'magasin', magasin: 'accueil', trouver: 'accueil' }[vue];
   if (parent) {
     allerA(parent);
     return true;
@@ -3960,11 +4269,13 @@ async function resoudreConflit(prendre) {
   }
   majIndicateur();
 }
-// Plan (édition) : bouton « ⚠ N étiquettes à vérifier » pour tout le magasin
+// Édition : bouton « ⚠ N étiquettes à vérifier » pour tout le magasin (liste et plan)
 function majAVerifier() {
   const n = donnees.articles.filter(a => a.averifier && !a.enLecture && espaceDe(a.rayon)).length;
   $('btnAVerifier').hidden = !n;
   $('btnAVerifier').textContent = `⚠ ${pluriel(n, 'étiquette')} à vérifier dans le magasin`;
+  $('magAVerifier').hidden = !n;
+  $('magAVerifier').textContent = `⚠ ${n}`;
 }
 // Liste de toutes les étiquettes douteuses, rangées par rayon ; toucher = ouvrir sa fiche au bon endroit
 function ouvrirAVerifier() {
@@ -4048,7 +4359,7 @@ function ouvrirPleinEcran() {
   dessinerGrandPlan();
 }
 function dessinerGrandPlan() {
-  dessinerMagasin($('grandPlan'), { vue: grandPlan.vue, cible: grandPlan.cible, ici: grandPlan.ici });
+  dessinerMagasin($('grandPlan'), { vue: grandPlan.vue, cible: grandPlan.cible, ici: grandPlan.ici, depuisEntree: true });
 }
 // Plan plein écran : un doigt = déplacer, deux doigts = zoomer
 function brancherGrandPlan() {
@@ -4133,12 +4444,12 @@ function afficherGuide() {
       $('btnReglages').click();
       $('nomMagasin').focus();
     }],
+    ['Dessiner les rayons sur le plan', Object.keys(donnees.plan.rayons).length > 0, () => allerA('magasin')],
+    ['Relever un premier rayon', donnees.articles.length > 0, () => allerA('magasin')],
     ['Nommer les espaces', donnees.espaces.some(e => e.nom), () => {
       allerA('plan');
       $('nomEspace').focus();
     }],
-    ['Relever un premier rayon', donnees.articles.length > 0, () => allerA('plan')],
-    ['Placer les rayons sur le schéma', Object.keys(donnees.plan.rayons).length > 0, () => allerA('magasin')],
     ['Créer le compte cloud', !!donnees.cloud, () => $('btnCloud').click()],
     ['Imprimer les QR des rayons', !!donnees.qrFaits, () => imprimerTousQr()]
   ];
@@ -4179,10 +4490,11 @@ const modalePlan = { vue: null, options: {} };
 function ordinal(n, feminin) {
   return n === 1 ? (feminin ? '1re' : '1er') : n + 'e';
 }
-// Zone du plan cadrée sur le rayon du produit (et sur la position du client), aux proportions du dessin
+// Zone du plan cadrée sur le rayon du produit et le point de départ (« ici » ou l'entrée), aux proportions du dessin
 function vueAutour(svg, a, ici) {
-  const cases = casesRayon(a.rayon);
+  const cases = casesRayon(a.rayon), entree = donnees.plan.entree;
   if (ici) cases.push(...casesRayon(ici));
+  else if (entree) cases.push([entree.x, entree.y]); // chemin depuis l'entrée
   const xs = cases.map(c => c[0]), ys = cases.map(c => c[1]);
   const b = svg.getBoundingClientRect(), rapport = b.width / Math.max(1, b.height);
   const zone = { x: Math.min(...xs) - 2, y: Math.min(...ys) - 2, l: Math.max(...xs) - Math.min(...xs) + 5, h: Math.max(...ys) - Math.min(...ys) + 5 };
@@ -4284,12 +4596,17 @@ function ouvrirModaleClient() {
   $('mcPlan').style.visibility = surSchema ? '' : 'hidden';
   $('mcRecentrer').hidden = !surSchema;
   $('mcPlanTitre').textContent = !surSchema ? 'Plan du magasin'
-    : ici && ici !== a.rayon ? '🚶 Suivez le chemin vert' : 'Plan du magasin · pincez pour zoomer';
+    : ici && ici !== a.rayon ? '🚶 Suivez le chemin vert'
+      : !ici && donnees.plan.entree ? '🚶 Le chemin depuis l’entrée' : 'Plan du magasin · pincez pour zoomer';
   if (!surSchema) {
     $('mcHorsPlan').textContent = `Ce rayon n’est pas encore sur le plan : cherchez l’espace « ${nomEspace(espaceDe(a.rayon))} ».`;
     return;
   }
-  Object.assign(modalePlan, { vue: vueAutour($('mcPlan'), a, ici), options: { cible: a, ici } });
+  // Entrée dessinée dans la moitié haute : on tourne le plan pour que le client l'ait en bas, comme en vrai
+  const plan = donnees.plan, retourner = !!plan.entree && plan.entree.y < plan.h / 2;
+  Object.assign(modalePlan, {
+    vue: vueAutour($('mcPlan'), a, ici), options: { cible: a, ici, depuisEntree: true, retourner }
+  });
   dessinerModalePlan();
 }
 function dessinerModalePlan() {
@@ -4317,12 +4634,19 @@ function brancherZoomModale() {
     if (!doigts.has(e.pointerId) || !depart) return;
     doigts.set(e.pointerId, [e.clientX, e.clientY]);
     const points = [...doigts.values()], v = depart.vue, b = svg.getBoundingClientRect();
+    const s = modalePlan.options.retourner ? -1 : 1; // plan retourné : les gestes s'inversent
     if (points.length === 1 && depart.points.length === 1) {
-      modalePlan.vue = { ...v, x: v.x - (points[0][0] - depart.points[0][0]) * depart.k, y: v.y - (points[0][1] - depart.points[0][1]) * depart.k };
+      modalePlan.vue = {
+        ...v, x: v.x - s * (points[0][0] - depart.points[0][0]) * depart.k, y: v.y - s * (points[0][1] - depart.points[0][1]) * depart.k
+      };
     } else if (points.length === 2 && depart.d) {
       const d = Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]);
       const f = Math.min(4, Math.max(.25, depart.d / Math.max(10, d)));
-      const mx = (depart.points[0][0] + depart.points[1][0]) / 2 - b.left, my = (depart.points[0][1] + depart.points[1][1]) / 2 - b.top;
+      let mx = (depart.points[0][0] + depart.points[1][0]) / 2 - b.left, my = (depart.points[0][1] + depart.points[1][1]) / 2 - b.top;
+      if (s < 0) {
+        mx = b.width - mx;
+        my = b.height - my;
+      }
       const px = v.x + mx * depart.k, py = v.y + my * depart.k;
       modalePlan.vue = { x: px - (px - v.x) * f, y: py - (py - v.y) * f, l: v.l * f, h: v.h * f };
     }
@@ -4791,6 +5115,16 @@ $('modaleClient').addEventListener('click', e => {
   if (e.target.id === 'modaleClient') $('modaleClient').hidden = true;
 });
 brancherZoomModale();
+$('magasinRetour').onclick = () => {
+  editeur.dessin = null;
+  editeur.selection = null;
+  allerA('accueil');
+};
+$('magListe').onclick = () => {
+  editeur.dessin = null;
+  allerA('plan');
+};
+$('magAVerifier').onclick = ouvrirAVerifier;
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
@@ -4935,10 +5269,11 @@ $('btnCapture').onclick = capturer;
 $('btnTerminer').onclick = terminer;
 $('btnRayonSuiv').onclick = () => changerRayon(1);
 $('btnPrec').onclick = () => changerRayon(-1);
-$('btnRetour').onclick = () => allerA('plan');
-$('planRetour').onclick = () => allerA('accueil');
+$('btnRetour').onclick = () => allerA('magasin');
+$('planRetour').onclick = () => allerA('magasin');
 $('trouverRetour').onclick = () => allerA('accueil');
-$('btnAllerEdition').onclick = () => allerA('plan');
+// L'édition commence par le plan du magasin ; la liste des rayons et espaces vient en second
+$('btnAllerEdition').onclick = () => allerA('magasin');
 // Trouver : la caméra s'ouvre tout de suite
 $('btnAllerTrouver').onclick = () => {
   allerA('trouver');
