@@ -2575,10 +2575,16 @@ function exporterCsv() {
       }
     }
   }));
-  // Le BOM (\uFEFF) indique l'UTF-8 à Excel et Google Sheets (accents corrects)
-  const contenu = '\uFEFF' + lignes.map(l => l.map(cellule).join(';')).join('\r\n');
+  // CSV 100 % ASCII (accents retirés, € → EUR, sans BOM) : il s'affiche correctement dans
+  // toutes les applications, même celles qui ne reconnaissent pas l'UTF-8
+  const ascii = texte => texte
+    .replace(/Œ/g, 'OE').replace(/œ/g, 'oe').replace(/Æ/g, 'AE').replace(/æ/g, 'ae')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/€/g, 'EUR').replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"')
+    .replace(/[^\x20-\x7E\r\n]/g, '');
+  const contenu = lignes.map(l => l.map(v => cellule(typeof v === 'string' ? ascii(v) : v)).join(';')).join('\r\n');
   const lien = document.createElement('a');
-  lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/csv;charset=utf-8' }));
+  lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/csv' }));
   lien.download = `etika-${new Date().toISOString().slice(0, 10)}.csv`;
   lien.click();
   setTimeout(() => URL.revokeObjectURL(lien.href), 2000);
