@@ -536,7 +536,7 @@ html.clair .barreGuide { background: #e3e8ef; }
 html.clair .etapeGuide.prochaine { background: #dcf5e8; color: #0f8a57; }
 html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 /* Fiche client : une seule carte plein écran, de haut en bas :
-   où (espace › rayon) · l'étiquette · 3 repères · le tableau · le plan (le reste de l'écran) · scanner */
+   où (espace › rayon) · l'étiquette · le tableau · le plan (le reste de l'écran) · scanner */
 #modaleClient {
   position: fixed; inset: 0; z-index: 6; display: flex;
   padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
@@ -583,16 +583,6 @@ html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 #mcAutres button { flex: none; padding: 6px 12px; border-radius: 999px; font-size: 12px; }
 #mcAutres button.actif { background: #ffd166; color: #2a1f00; }
 #mcMessage { margin: 0; color: #c4cfdb; font-size: 14px; line-height: 1.4; text-align: center; }
-/* 3 repères : tableau, étagère, produit */
-#mcReperes { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-#mcReperes:empty { display: none; }
-.mcRepere {
-  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 4px 7px;
-  border-radius: 12px; background: #17202b; text-align: center;
-}
-.mcRepere small { color: #93a1b3; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.mcRepere b { color: #ffd166; font-size: 22px; font-weight: 900; line-height: 1.1; }
-.mcRepere span { color: #c4cfdb; font-size: 11px; white-space: nowrap; }
 /* Le tableau : sa hauteur suit le nombre d'étagères, sans jamais manger le plan */
 #mcTableau { flex: none; display: block; width: 100%; height: auto; max-height: 24vh; }
 /* Le plan : prend tout le reste ; titre et recentrer posés dessus */
@@ -620,7 +610,7 @@ html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 #mcHorsPlan[hidden] { display: none; }
 #mcScanner { flex: none; padding: 14px; border-radius: 16px; font-size: 16px; }
 /* Produit introuvable : la carte se resserre au centre */
-#modaleClient.inconnu #mcTableau, #modaleClient.inconnu #mcReperes, #modaleClient.inconnu .mcPlanZone { display: none; }
+#modaleClient.inconnu #mcTableau, #modaleClient.inconnu .mcPlanZone { display: none; }
 #modaleClient.inconnu .mcCarte { flex: 1 1 auto; align-self: center; }
 /* Dessin du tableau */
 .mcTab { fill: none; stroke: #4b5869; stroke-width: 1.2; }
@@ -639,10 +629,8 @@ html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 html.clair .mcCarte { background: #fff; }
 html.clair #mcFermer { background: #eef1f5; }
 html.clair .mcPastille { box-shadow: 0 0 0 4px rgba(0, 0, 0, .05); }
-html.clair #mcLieu small, html.clair .mcRepere small { color: #6b7685; }
-html.clair .mcRepere { background: #f2f4f7; }
-html.clair .mcRepere b { color: #b26a00; }
-html.clair .mcRepere span, html.clair #mcMessage, html.clair #mcHorsPlan { color: #3d4957; }
+html.clair #mcLieu small { color: #6b7685; }
+html.clair #mcMessage, html.clair #mcHorsPlan { color: #3d4957; }
 html.clair .mcPlanZone { background: #fff; box-shadow: inset 0 0 0 1px #e3e8ef; }
 html.clair #mcPlanTitre, html.clair #mcRecentrer { background: rgba(255, 255, 255, .92); }
 html.clair #mcPlanTitre { color: #0f8a57; }
@@ -764,6 +752,69 @@ html.clair #expressNom { background: #eef1f5; }
   #impressionQr.seul { grid-template-columns: 1fr; }
   #impressionQr.seul img { max-width: 150mm; margin: 0 auto; }
 }
+/* Mes magasins : une carte carrée par client */
+#magasins {
+  position: fixed; inset: 0; z-index: 6; display: flex; padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .8); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+#magasins[hidden] { display: none; }
+.magasinsNouveau { display: flex; gap: 8px; }
+.magasinsNouveau input { flex: 1; min-width: 0; padding: 12px; border: 0; border-radius: 12px; background: #1a222d; color: inherit; }
+.magasinsNouveau button { flex: none; padding: 0 16px; background: #6f5cff; color: #fff; }
+#magasinsListe {
+  flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: max-content; gap: 10px; align-content: start;
+}
+#magasinsListe p { grid-column: 1 / -1; margin: 24px 8px; color: #93a1b3; text-align: center; line-height: 1.5; }
+.carteMagasin {
+  position: relative; display: flex; flex-direction: column; gap: 4px; aspect-ratio: 1; min-width: 0; padding: 12px;
+  border-radius: 18px; background: #17202b; text-align: left; box-shadow: inset 0 0 0 1px #243041; cursor: pointer;
+}
+.carteMagasin.ouvert { box-shadow: inset 0 0 0 2px #8b7bff; }
+.carteMagasin .etape {
+  align-self: flex-start; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(139, 123, 255, .18); color: #b9b3ff;
+}
+.carteMagasin .etape.fin { background: rgba(46, 229, 140, .15); color: #2ee58c; }
+.carteMagasin b {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  margin-top: 4px; font-size: 16px; line-height: 1.2;
+}
+.carteMagasin small { color: #93a1b3; font-size: 12px; line-height: 1.35; white-space: pre-line; }
+.carteMagasin .bas { margin-top: auto; }
+.carteMagasin .suppr {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .06); font-size: 13px;
+}
+.carteMagasin .suppr.confirmer {
+  width: auto; padding: 0 10px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; z-index: 1;
+}
+#magasinsQuitter[hidden] { display: none; }
+html.clair .magasinsNouveau input { background: #eef1f5; }
+html.clair .carteMagasin { background: #f6f7fb; box-shadow: inset 0 0 0 1px #e3e8ef; }
+html.clair .carteMagasin.ouvert { box-shadow: inset 0 0 0 2px #6f5cff; }
+html.clair .carteMagasin .etape { color: #5d54a8; }
+html.clair .carteMagasin .etape.fin { color: #0f8a57; }
+html.clair .carteMagasin small, html.clair #magasinsListe p { color: #5b6878; }
+html.clair .carteMagasin .suppr { background: rgba(0, 0, 0, .06); }
+/* Code de secours (écran du QR) et liens « Retrouver » / « Envoyer mes codes » */
+#expressSecours {
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px;
+  background: rgba(255, 209, 102, .08); box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .3);
+}
+#expressSecours[hidden], #magasinRetrouverZone[hidden] { display: none; }
+#expressSecours div { flex: 1; min-width: 0; }
+#expressSecours small { display: block; color: #ffd166; font-size: 11px; font-weight: 700; }
+#expressCode {
+  display: block; overflow: hidden; font: 600 14px ui-monospace, monospace; white-space: nowrap; text-overflow: ellipsis;
+  -webkit-user-select: all; user-select: all;
+}
+#expressCopier { flex: none; padding: 8px 12px; }
+.magasinsLiens { display: flex; justify-content: space-between; gap: 8px; }
+.magasinsLiens button { color: #93a1b3; font-size: 13px; }
+html.clair #expressSecours { background: #fff8e6; box-shadow: inset 0 0 0 1px #f0d28a; }
+html.clair #expressSecours small { color: #9a6700; }
+html.clair .magasinsLiens button { color: #5b6878; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -1162,6 +1213,10 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     </div>
     <div class="expressAffiche"><img id="expressFinImage" alt="QR code du magasin" hidden></div>
     <input id="expressNom" placeholder="Nom du magasin (écrit sur l’affiche)" enterkeyhint="done">
+    <div id="expressSecours" hidden>
+      <div><small>🔑 Code de secours · à noter, il permet de retrouver ce magasin</small><code id="expressCode"></code></div>
+      <button id="expressCopier">Copier</button>
+    </div>
     <div class="expressActions">
       <button id="expressImprimer" class="principal">🖨 Imprimer</button>
       <button id="expressEnregistrer" aria-label="Enregistrer l'image">⤓</button>
@@ -1170,9 +1225,32 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <div class="expressActions">
       <button id="expressModifier">✏️ Modifier le plan</button>
       <button id="expressRessayer" hidden>↻ Réessayer</button>
+      <button id="expressMagasins">🏪 Mes magasins</button>
       <button id="expressQuitterFin">Quitter Express</button>
     </div>
     <button id="expressRecommencer" class="lien">🗑 Recommencer à zéro</button>
+  </div>
+</div>
+<div id="magasins" hidden>
+  <div class="expressCarte" role="dialog" aria-label="Mes magasins">
+    <div class="expressTete">
+      <div><b>🏪 Mes magasins</b><small id="magasinsResume"></small></div>
+      <button id="magasinsFermer" aria-label="Fermer">✕</button>
+    </div>
+    <div class="magasinsNouveau">
+      <input id="magasinNouveauNom" placeholder="Nom du nouveau magasin" enterkeyhint="go">
+      <button id="magasinCreer">＋ Créer</button>
+    </div>
+    <div id="magasinRetrouverZone" class="magasinsNouveau" hidden>
+      <input id="magasinCode" placeholder="Code de secours du magasin" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <button id="magasinRetrouver">Retrouver</button>
+    </div>
+    <div id="magasinsListe"></div>
+    <div class="magasinsLiens">
+      <button id="magasinsOuvrirRetrouver" class="lien">↻ Retrouver un magasin</button>
+      <button id="magasinsCodes" class="lien">📋 Envoyer mes codes</button>
+    </div>
+    <button id="magasinsQuitter" hidden>↩ Revenir à mes données</button>
   </div>
 </div>
 <div id="choixAjout" hidden>
@@ -1260,20 +1338,26 @@ function memePlace(a) {
   return a.rayon === donnees.rayon && a.tableau === donnees.tableau && a.ligne === donnees.ligne;
 }
 
-// Simulation et Express sont enregistrés à part (clés « simulation » et « express ») : les vraies données ne sont jamais touchées
+// Simulation et Express sont enregistrés à part : les vraies données ne sont jamais touchées
 function sauver() {
-  if (base) base.transaction('etat', 'readwrite').objectStore('etat').put(donnees, express ? 'express' : simulation ? 'simulation' : 'donnees');
+  if (!base) return;
+  base.transaction('etat', 'readwrite').objectStore('etat').put(donnees,
+    express ? 'express:' + expressId : simulation ? 'simulation' : 'donnees');
+  if (express) majFicheMagasin();
 }
 // Mode simulation (outil de développement, à supprimer plus tard) : remplit l'application avec un exemple complet
 let simulation = false;
 try {
   simulation = localStorage.getItem('etikaSimulation') === '1';
 } catch (e) {}
-// Mode Express : un plan rapide pour un magasin tiers, enregistré à part (clé « express »).
-// Il ne touche jamais aux vraies données ; l'utilisateur y a tous les droits, mais seulement là.
-let express = false;
+// Mode Express : des plans rapides pour des magasins clients, chacun enregistré à part (clé « express:<numéro> »).
+// Ils ne touchent jamais aux vraies données ; l'utilisateur y a tous les droits, mais seulement là.
+let express = false, expressId = 0;
+// Fiches des magasins Express (nom, étape, nombre de rayons…) : la liste « Mes magasins »
+let magasinsExpress = [];
 try {
   express = localStorage.getItem('etikaExpress') === '1';
+  expressId = Number(localStorage.getItem('etikaExpressMagasin')) || 0;
 } catch (e) {}
 // Mode gestion (édition, cloud, CSV) : ouvert par un appui long sur le logo + code gestionnaire.
 // Sinon, mode consultation (clients, intérimaires) : seulement « Trouver un article ».
@@ -4064,12 +4148,7 @@ async function basculerSimulation() {
     };
     completer();
   }
-  editeur.vue = null;
-  editeur.selection = null;
-  organiser.actif = false;
-  organiser.choix.clear();
-  $('revue').hidden = true;
-  $('cloud').hidden = true;
+  remettreEditeur();
   appliquerSimulation();
   allerA('accueil');
   toast(simulation ? '🧪 Simulation activée · vos données sont à l’abri' : '✓ Retour à vos données réelles', 'info');
@@ -4142,29 +4221,24 @@ function remettreEditeur() {
   $('cloud').hidden = true;
   $('expressFin').hidden = true;
 }
-// Reprend l'Express enregistré sur ce téléphone (ou en crée un tout neuf)
-async function chargerExpress() {
-  donnees = (await lireCle('express')) || donneesExpress();
+// Ouvre un magasin Express (par défaut celui en cours) ; un magasin inconnu démarre tout neuf
+async function chargerExpress(id = expressId) {
+  await chargerListeMagasins();
+  if (!id) id = magasinsExpress.length ? magasinsExpress[0].id : 1;
+  expressId = id;
+  try {
+    localStorage.setItem('etikaExpressMagasin', String(id));
+  } catch (e) {}
+  donnees = (await lireCle('express:' + id)) || donneesExpress();
   completer();
   sauver();
 }
-// Bouton « Express » de l'accueil : reprend l'Express en cours, sinon en commence un. Les vraies données restent intactes.
+// Appui long sur « Trouver un article » : ouvre « Mes magasins ». Les vraies données restent intactes.
 async function demarrerExpress() {
   if (flux) fermerCamera();
   if (simulation) await basculerSimulation();
-  const neuf = !(await lireCle('express'));
-  if (!express) {
-    sauver(); // vraies données mises à l'abri
-    express = true;
-    try {
-      localStorage.setItem('etikaExpress', '1');
-    } catch (e) {}
-    await chargerExpress();
-  }
-  remettreEditeur();
-  appliquerExpress();
-  expressReprendre();
-  if (neuf) toast('⚡ Dessinez vos rayons : touchez « ＋ Rayon », puis glissez sur les carreaux', 'info', null, null, 6000);
+  await chargerListeMagasins();
+  ouvrirMagasins();
 }
 // Revient à l'écran de l'étape en cours
 function expressReprendre() {
@@ -4181,7 +4255,7 @@ function expressReprendre() {
   }
   majExpress();
 }
-// Retour aux vraies données ; l'Express reste enregistré et peut être repris par l'appui long sur « Trouver un article »
+// Retour aux vraies données ; le magasin Express reste enregistré dans « Mes magasins »
 async function quitterExpress() {
   if (flux) fermerCamera();
   sauver();
@@ -4194,7 +4268,7 @@ async function quitterExpress() {
   remettreEditeur();
   appliquerExpress();
   allerA('accueil');
-  toast('Express gardé sur ce téléphone : appuyez 5 s sur « Trouver un article » pour le reprendre', 'info');
+  toast('Express gardé sur ce téléphone : appuyez 5 s sur « Trouver un article » pour retrouver vos magasins', 'info');
 }
 // Ferme la caméra et termine les lectures en cours, pour ne perdre aucune étiquette en changeant de rayon
 async function expressFinirLectures() {
@@ -4258,27 +4332,30 @@ async function ouvrirExpressFin() {
   $('expressNom').value = donnees.magasin || '';
   $('expressRessayer').hidden = true;
   image.hidden = true;
+  $('expressSecours').hidden = true;
   texte.textContent = 'Publication du plan en ligne…';
   try {
     if (!donnees.cloud) {
       const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
       const mdp = Array.from(crypto.getRandomValues(new Uint8Array(14)), o => alphabet[o % alphabet.length]).join('');
-      const reponse = await appelCloud('/creer', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mdp })
-      });
-      const { compte, partage } = await reponse.json();
-      donnees.cloud = { compte, mdp, partage, empreinte: '', derniere: 0 };
-      sauver();
+      await creerCompteCloud(mdp);
     }
     await sauverCloud(true);
     await chargerQr();
   } catch (e) {
+    afficherCodeSecours();
     texte.textContent = '⚠ ' + e.message + ' · vérifiez la connexion internet';
     $('expressRessayer').hidden = false;
     return;
   }
   texte.textContent = 'En ligne. Imprimez l’affiche et collez-la dans le magasin : un scan ouvre le plan.';
+  afficherCodeSecours();
   dessinerExpressAffiche();
+}
+function afficherCodeSecours() {
+  const code = codeSecours(donnees.cloud);
+  $('expressCode').textContent = code;
+  $('expressSecours').hidden = !code;
 }
 // Affiche du QR code (un seul pour tout le magasin) ; elle suit le nom du magasin saisi
 function dessinerExpressAffiche() {
@@ -4286,6 +4363,200 @@ function dessinerExpressAffiche() {
   qrCourant = { toile, nom: 'etika-express-qr.png' };
   $('expressFinImage').src = toile.toDataURL('image/png');
   $('expressFinImage').hidden = false;
+}
+// Liste « Mes magasins » ; reprend une fois l'ancien Express unique (clé « express ») comme premier magasin
+async function chargerListeMagasins() {
+  const liste = await lireCle('expressMagasins');
+  if (liste) {
+    magasinsExpress = liste;
+    return;
+  }
+  magasinsExpress = [];
+  const ancien = await lireCle('express');
+  if (ancien) {
+    const etat = base.transaction('etat', 'readwrite').objectStore('etat');
+    etat.put(ancien, 'express:1');
+    etat.delete('express');
+    magasinsExpress.push(ficheMagasin(1, ancien));
+    if (!expressId) expressId = 1;
+  }
+  enregistrerListeMagasins();
+}
+function enregistrerListeMagasins() {
+  if (base) base.transaction('etat', 'readwrite').objectStore('etat').put(magasinsExpress, 'expressMagasins');
+}
+// Résumé d'un magasin pour sa carte (sans ouvrir ses données)
+function ficheMagasin(id, d) {
+  const rayons = d.espaces.flatMap(e => e.rayons).filter(r => d.plan && d.plan.rayons[r]);
+  const tableaux = r => Math.max((d.tableaux && d.tableaux[r]) || 1,
+    ...d.articles.filter(a => a.rayon === r).map(a => a.tableau));
+  const ancienne = magasinsExpress.find(m => m.id === id);
+  return {
+    id,
+    nom: d.magasin || '',
+    etape: d.expressEtape || 'plan',
+    rayons: rayons.length,
+    tableaux: rayons.reduce((s, r) => s + tableaux(r), 0),
+    etiquettes: d.articles.filter(a => !a.enLecture).length,
+    compte: d.cloud ? d.cloud.compte : '',
+    cree: ancienne ? ancienne.cree : Date.now(),
+    maj: Date.now()
+  };
+}
+// Après chaque enregistrement en Express : la carte du magasin ouvert suit
+function majFicheMagasin() {
+  const fiche = ficheMagasin(expressId, donnees), i = magasinsExpress.findIndex(m => m.id === expressId);
+  if (i >= 0) magasinsExpress[i] = fiche;
+  else magasinsExpress.push(fiche);
+  enregistrerListeMagasins();
+}
+// Fenêtre « Mes magasins » : une carte carrée par client, le plus récent en premier
+function ouvrirMagasins() {
+  const liste = $('magasinsListe'), tries = [...magasinsExpress].sort((a, b) => b.maj - a.maj);
+  const etapes = { plan: '1/3 · Plan', remplir: '2/3 · Remplissage', fin: '✓ QR prêt' };
+  liste.textContent = '';
+  if (!tries.length) {
+    const vide = document.createElement('p');
+    vide.textContent = 'Aucun magasin pour l’instant. Écrivez le nom du client ci-dessus, puis touchez « ＋ Créer ».';
+    liste.append(vide);
+  }
+  tries.forEach(m => {
+    const ouvert = express && m.id === expressId;
+    const carte = document.createElement('div'), etape = document.createElement('span'), nom = document.createElement('b');
+    const detail = document.createElement('small'), date = document.createElement('small'), suppr = document.createElement('button');
+    carte.className = 'carteMagasin' + (ouvert ? ' ouvert' : '');
+    carte.setAttribute('role', 'button');
+    etape.className = 'etape' + (m.etape === 'fin' ? ' fin' : '');
+    etape.textContent = etapes[m.etape] || etapes.plan;
+    nom.textContent = m.nom || 'Magasin sans nom';
+    detail.textContent = `${pluriel(m.rayons, 'rayon')} · ${pluriel(m.tableaux, 'tableau').replace('tableaus', 'tableaux')}\n`
+      + pluriel(m.etiquettes, 'étiquette');
+    date.className = 'bas';
+    date.textContent = (ouvert ? 'Ouvert · ' : 'Modifié le ')
+      + new Date(m.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    suppr.className = 'suppr';
+    suppr.textContent = '🗑';
+    suppr.setAttribute('aria-label', 'Supprimer ce magasin');
+    suppr.onclick = e => {
+      e.stopPropagation();
+      doubleAppui(suppr, 'Supprimer ?', () => supprimerMagasin(m.id));
+    };
+    carte.onclick = () => ouvrirMagasinExpress(m.id);
+    carte.append(etape, nom, detail, date, suppr);
+    liste.append(carte);
+  });
+  $('magasinsResume').textContent = tries.length
+    ? `${pluriel(tries.length, 'magasin')} · touchez une carte pour l’ouvrir` : 'Vos plans Express, un par client';
+  $('magasinsQuitter').hidden = !express;
+  $('magasins').hidden = false;
+}
+// Ouvre un magasin : les données en cours (vraies ou autre magasin) sont d'abord mises à l'abri
+async function ouvrirMagasinExpress(id) {
+  if (flux) fermerCamera();
+  sauver();
+  if (!express) {
+    express = true;
+    try {
+      localStorage.setItem('etikaExpress', '1');
+    } catch (e) {}
+  }
+  await chargerExpress(id);
+  remettreEditeur();
+  $('magasins').hidden = true;
+  appliquerExpress();
+  expressReprendre();
+}
+// Nouveau client : un magasin tout neuf, ouvert sur l'étape 1 (le plan)
+async function creerMagasin() {
+  const nom = $('magasinNouveauNom').value.trim();
+  if (!nom) {
+    $('magasinNouveauNom').focus();
+    return toast('Écrivez d’abord le nom du magasin', 'info');
+  }
+  const id = magasinsExpress.reduce((max, m) => Math.max(max, m.id), 0) + 1, neuves = donneesExpress();
+  neuves.magasin = nom;
+  base.transaction('etat', 'readwrite').objectStore('etat').put(neuves, 'express:' + id);
+  magasinsExpress.push(ficheMagasin(id, neuves));
+  enregistrerListeMagasins();
+  $('magasinNouveauNom').value = '';
+  await ouvrirMagasinExpress(id);
+  toast('⚡ Dessinez vos rayons : touchez « ＋ Rayon », puis glissez sur les carreaux', 'info', null, null, 6000);
+}
+// Supprime un magasin de ce téléphone. Son plan en ligne n'est pas effacé : un QR déjà collé continue de l'afficher.
+async function supprimerMagasin(id) {
+  if (express && id === expressId) await quitterExpress();
+  base.transaction('etat', 'readwrite').objectStore('etat').delete('express:' + id);
+  magasinsExpress = magasinsExpress.filter(m => m.id !== id);
+  enregistrerListeMagasins();
+  ouvrirMagasins();
+  toast('Magasin supprimé de ce téléphone', 'info');
+}
+// Code de secours d'un magasin : « compte-motdepasse ». Il suffit pour le retrouver sur un autre téléphone.
+function codeSecours(cloud) {
+  return cloud && cloud.compte ? `${cloud.compte}-${cloud.mdp}` : '';
+}
+async function copierTexte(texte, message) {
+  try {
+    await navigator.clipboard.writeText(texte);
+    toast(message || '✓ Copié', 'info');
+  } catch (e) {
+    toast('Copie impossible : sélectionnez le texte et copiez-le à la main', 'info');
+  }
+}
+// Retrouve un magasin publié grâce à son code de secours (autre téléphone, magasin supprimé…)
+async function retrouverMagasin() {
+  const code = $('magasinCode').value.trim(), tiret = code.indexOf('-');
+  const compte = code.slice(0, tiret).toLowerCase(), mdp = code.slice(tiret + 1);
+  if (tiret < 1 || !mdp) return toast('Code incomplet : il ressemble à « abcd1234ef-xxxxxxxxxxxxxx »', 'info');
+  const deja = magasinsExpress.find(m => m.compte === compte);
+  if (deja) {
+    $('magasinCode').value = '';
+    await ouvrirMagasinExpress(deja.id);
+    return toast('Ce magasin était déjà sur ce téléphone', 'info');
+  }
+  const bouton = $('magasinRetrouver');
+  bouton.disabled = true;
+  bouton.textContent = '…';
+  try {
+    // On lit d'abord le plan en ligne : un code faux ne crée rien sur le téléphone
+    const reponse = await appelCloud('/restaurer/' + compte, { headers: { 'X-Mdp': mdp } });
+    const id = magasinsExpress.reduce((max, m) => Math.max(max, m.id), 0) + 1;
+    base.transaction('etat', 'readwrite').objectStore('etat').put(donneesExpress(), 'express:' + id);
+    await ouvrirMagasinExpress(id);
+    await lirePaquet(reponse);
+    donnees.cloud = {
+      compte, mdp, partage: reponse.headers.get('X-Partage') || '',
+      empreinte: (await paquetCloud()).empreinte, derniere: Number(reponse.headers.get('X-Maj')) || 0
+    };
+    donnees.expressEtape = 'fin';
+    sauver();
+    $('magasinCode').value = '';
+    $('magasinRetrouverZone').hidden = true;
+    expressReprendre();
+    toast(`✓ ${donnees.magasin || 'Magasin'} retrouvé : même QR code, rien à réimprimer`, 'info');
+  } catch (e) {
+    toast('⚠ ' + (/mot de passe|401|403|404|introuvable/i.test(e.message) ? 'Code de secours inconnu' : e.message), 'info');
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = 'Retrouver';
+  }
+}
+// Tous les codes de secours en un message (à s'envoyer par WhatsApp ou mail, pour les garder à l'abri)
+async function envoyerCodesSecours() {
+  const lignes = [];
+  for (const m of magasinsExpress) {
+    const d = express && m.id === expressId ? donnees : await lireCle('express:' + m.id);
+    const code = codeSecours(d && d.cloud);
+    if (code) lignes.push(`${m.nom || 'Magasin sans nom'} : ${code}`);
+  }
+  if (!lignes.length) return toast('Aucun magasin publié : le code apparaît à l’étape du QR', 'info');
+  const texte = `Etika · codes de secours (${new Date().toLocaleDateString('fr-FR')})\n\n${lignes.join('\n')}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Codes de secours Etika', text: texte });
+  } catch (e) {
+    if (e.name === 'AbortError') return; // partage annulé
+  }
+  copierTexte(texte, `✓ ${pluriel(lignes.length, 'code')} copié${lignes.length > 1 ? 's' : ''}`);
 }
 // Simulation : fait comme si la caméra venait de lire un code-barres, selon le cas choisi
 function simulerScan(cas) {
@@ -4647,7 +4918,7 @@ function montrerArticle(a) {
 // Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
 // sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
 function gererRetour() {
-  const fenetres = [['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
+  const fenetres = [['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
     ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
@@ -4809,13 +5080,20 @@ async function imprimerTousQr() {
   } catch (e) {
     return toast('⚠ ' + e.message, 'info');
   }
+  imprimerAffiches(donnees.espaces.flatMap(e => e.rayons.map(r =>
+    dessinerAfficheQr(`${lienPartage()}&ici=${r}`, `${nomEspace(e)} · ${nomRayon(r)}`))), false);
+}
+// Impression d'affiches QR (toiles) : 2 par page, ou une seule en grand (seul = true)
+function imprimerAffiches(toiles, seul) {
   const zone = $('impressionQr');
   zone.textContent = '';
-  donnees.espaces.forEach(e => e.rayons.forEach(r => {
+  toiles.forEach(toile => {
     const image = document.createElement('img');
-    image.src = dessinerAfficheQr(`${lienPartage()}&ici=${r}`, `${nomEspace(e)} · ${nomRayon(r)}`).toDataURL('image/png');
+    image.src = toile.toDataURL('image/png');
     zone.append(image);
-  }));
+  });
+  zone.classList.toggle('seul', seul);
+  window.addEventListener('afterprint', () => zone.classList.remove('seul'), { once: true });
   setTimeout(() => window.print(), 300);
 }
 // Plan plein écran (Trouver) : zone visible, et étiquette / position affichées
@@ -5252,6 +5530,16 @@ async function sauverCloud(forcer) {
   sauver();
   return 'ok';
 }
+// Crée un compte en ligne pour les données ouvertes (Réglages ou Express) et l'enregistre
+async function creerCompteCloud(mdp) {
+  const reponse = await appelCloud('/creer', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mdp })
+  });
+  const { compte, partage } = await reponse.json();
+  donnees.cloud = { compte, mdp, partage, empreinte: '', derniere: 0 };
+  sauver();
+  return compte;
+}
 // Sauvegarde automatique (après « Terminer le tableau ») : au plus une fois toutes les 10 minutes
 function sauvegardeAuto() {
   const c = donnees.cloud;
@@ -5315,12 +5603,7 @@ $('cloudFermer').onclick = () => {
 $('cloudCreer').onclick = () => actionCloud($('cloudCreer'), async () => {
   const mdp = $('cloudNouveauMdp').value;
   if (mdp.length < 4) throw new Error('Mot de passe : 4 caractères minimum');
-  const reponse = await appelCloud('/creer', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mdp })
-  });
-  const { compte, partage } = await reponse.json();
-  donnees.cloud = { compte, mdp, partage, empreinte: '', derniere: 0 };
-  sauver();
+  const compte = await creerCompteCloud(mdp);
   await sauverCloud();
   return `✓ Compte créé : ${compte}. Notez ce numéro et votre mot de passe.`;
 });
@@ -5630,7 +5913,7 @@ $('btnRevoir').onclick = () => {
   ouvrirModaleClient();
 };
 ['btnCamera', 'btnRescanner', 'mcScanner'].forEach(id => $(id).addEventListener('click', () => $('btnRevoir').hidden = true));
-// Express est caché : appui long de 5 s sur « Trouver un article » (reprend aussi l'Express en cours)
+// Express est caché : appui long de 5 s sur « Trouver un article » (ouvre « Mes magasins »)
 const DUREE_APPUI_EXPRESS = 5000;
 let minuteurExpress = null, minuteurBarreExpress = null, appuiExpressFait = false, departAppuiExpress = null;
 function annulerAppuiExpress() {
@@ -5686,23 +5969,42 @@ $('expressNom').onchange = () => {
 $('expressEnregistrer').onclick = telechargerQr;
 $('expressPartager').onclick = envoyerQr;
 $('expressImprimer').onclick = () => {
-  if (!qrCourant) return;
-  const zone = $('impressionQr'), image = document.createElement('img');
-  image.src = qrCourant.toile.toDataURL('image/png');
-  zone.textContent = '';
-  zone.append(image);
-  zone.classList.add('seul');
-  window.addEventListener('afterprint', () => zone.classList.remove('seul'), { once: true });
-  setTimeout(() => window.print(), 300);
+  if (qrCourant) imprimerAffiches([qrCourant.toile], true);
 };
 $('expressRecommencer').onclick = () => doubleAppui($('expressRecommencer'), 'Confirmer : tout effacer et recommencer', () => {
+  const nom = donnees.magasin; // le magasin garde son nom
   donnees = donneesExpress();
+  donnees.magasin = nom;
   sauver();
   remettreEditeur();
   expressReprendre();
 });
 // Le bandeau se met à jour tout seul (étiquettes scannées, rayons dessinés, changement d'écran)
 setInterval(majExpress, 600);
+$('magasinsFermer').onclick = () => $('magasins').hidden = true;
+$('magasinCreer').onclick = creerMagasin;
+$('magasinNouveauNom').onkeydown = e => {
+  if (e.key === 'Enter') creerMagasin();
+};
+$('magasinsQuitter').onclick = () => {
+  $('magasins').hidden = true;
+  quitterExpress();
+};
+$('expressMagasins').onclick = () => {
+  $('expressFin').hidden = true;
+  demarrerExpress();
+};
+// Code de secours : copier, retrouver un magasin, envoyer tous les codes
+$('expressCopier').onclick = () => copierTexte($('expressCode').textContent, '✓ Code de secours copié');
+$('magasinsOuvrirRetrouver').onclick = () => {
+  $('magasinRetrouverZone').hidden = !$('magasinRetrouverZone').hidden;
+  if (!$('magasinRetrouverZone').hidden) $('magasinCode').focus();
+};
+$('magasinRetrouver').onclick = retrouverMagasin;
+$('magasinCode').onkeydown = e => {
+  if (e.key === 'Enter') retrouverMagasin();
+};
+$('magasinsCodes').onclick = envoyerCodesSecours;
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
