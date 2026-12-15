@@ -621,6 +621,32 @@ html.clair .teteOutil small, html.clair .titreOutil { color: #5b6878; }
 html.clair .plusOutil { border-color: #d5dce5; }
 html.clair #magAVerifier { background: #fff3e0; color: #8a5300; }
 html.clair .pucePlacer { color: #8a5300; }
+.tuilesIcones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tuilesIcones.trois { grid-template-columns: repeat(3, 1fr); }
+.tuileIcone {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px 7px;
+  border-radius: 12px; background: #1a222d; color: #93a1b3; font-size: 11px; font-weight: 600;
+}
+.tuileIcone span { color: #eef2f7; font-size: 20px; line-height: 1; }
+.tuileIcone.active { background: #12402b; color: #2ee58c; }
+.tuileIcone.active span { color: #2ee58c; }
+.compteur {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding: 5px 6px 5px 12px;
+  border-radius: 12px; background: #10151c;
+}
+.compteur b { color: #c4cfdb; font-size: 14px; }
+.compteur div { display: flex; align-items: center; gap: 8px; }
+.compteur button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 20px; }
+.compteur span { min-width: 26px; font-size: 18px; font-weight: 800; text-align: center; }
+.ligneValider { display: grid; grid-template-columns: auto 1fr; gap: 6px; margin-top: 10px; }
+.ligneValider .tuileIcone { padding: 8px 14px; }
+.nomPlan.nomCible { fill: #ffd166; }
+html.clair .tuileIcone { background: #fff; color: #5b6878; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
+html.clair .tuileIcone span { color: #17202b; }
+html.clair .tuileIcone.active { background: #dcf5e8; color: #0f8a57; }
+html.clair .compteur { background: #f4f6f9; }
+html.clair .compteur b { color: #3d4957; }
+html.clair .nomPlan.nomCible { fill: #b26a00; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -2932,6 +2958,12 @@ function dessinerMagasin(svg, options = {}) {
       class: 'texteEntree'
     }, 'Entrée');
   }
+  // Carreaux occupés (rayons et entrée) : les noms ne s'y écrivent pas
+  const prises = new Set(), noms = [];
+  Object.entries(plan.rayons).forEach(([id, p]) => {
+    if (espaceDe(Number(id))) casesRayon(Number(id), p).forEach(c => prises.add(c + ''));
+  });
+  if (plan.entree) prises.add([plan.entree.x, plan.entree.y] + '');
   // Rayons
   Object.entries(plan.rayons).forEach(([id, place]) => {
     const r = Number(id);
@@ -2973,12 +3005,36 @@ function dessinerMagasin(svg, options = {}) {
         .map(p => p.join(',')).join(' '),
       fill: '#0b0f14', 'fill-opacity': .7, 'pointer-events': 'none'
     });
-    // Nom du rayon, au centre
-    const xs = cases.map(c => c[0]), ys = cases.map(c => c[1]);
-    svgEl(g, 'text', {
-      x: (Math.min(...xs) + Math.max(...xs) + 1) / 2 * C, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2 * C + 2.5,
-      'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan'
-    }, nomRayon(r));
+    noms.push({ r, cases, dx, dy, fx, fy, vise });
+  });
+  // Noms des rayons : dans le sens du rayon, dans l'allée devant les étiquettes ;
+  // sinon derrière ; sinon sur le rayon lui-même. Deux noms ne se chevauchent jamais.
+  const reserves = new Set();
+  noms.sort((a, b) => b.cases.length - a.cases.length).forEach(({ r, cases, dx, dy, fx, fy, vise }) => {
+    let texte = nomRayon(r);
+    const n = cases.length;
+    for (const [ox, oy] of [[fx, fy], [-fx, -fy], [0, 0]]) {
+      const dansAllee = ox || oy, maxi = dansAllee ? n + 2 : n;
+      let taille = 6.5;
+      while (texte.length * taille * .56 > maxi * C - 4 && taille > 5) taille -= .5;
+      const k = Math.min(maxi, Math.max(1, Math.ceil((texte.length * taille * .56 + 4) / C)));
+      const debut = Math.round((n - k) / 2); // bande de k carreaux, centrée sur le rayon
+      const bande = Array.from({ length: k }, (_, i) =>
+        [cases[0][0] + dx * (debut + i) + ox, cases[0][1] + dy * (debut + i) + oy]);
+      const libre = bande.every(([x, y]) => !reserves.has(x + ',' + y)
+        && (!dansAllee || x >= 0 && y >= 0 && x < plan.l && y < plan.h && !prises.has(x + ',' + y)));
+      if (!libre) continue;
+      bande.forEach(c => reserves.add(c + ''));
+      const place = Math.floor((k * C - 4) / (taille * .56));
+      if (texte.length > place) texte = texte.slice(0, Math.max(1, place - 1)) + '…';
+      const cx = (cases[0][0] + dx * (debut + (k - 1) / 2) + ox + .5) * C;
+      const cy = (cases[0][1] + dy * (debut + (k - 1) / 2) + oy + .5) * C;
+      svgEl(svg, 'text', {
+        x: cx, y: cy, 'font-size': taille, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        class: 'nomPlan' + (vise ? ' nomCible' : ''), transform: dx ? '' : `rotate(-90 ${cx} ${cy})`
+      }, texte);
+      break;
+    }
   });
   // Chemin jusqu'au produit : depuis « Vous êtes ici » (QR d'un rayon), sinon depuis l'entrée
   const iciOk = options.ici && plan.rayons[options.ici] && espaceDe(options.ici);
@@ -3012,8 +3068,10 @@ function dessinerMagasin(svg, options = {}) {
     g.setAttribute('transform', `rotate(180 ${cx} ${cy})`);
     [...svg.childNodes].forEach(n => g.append(n));
     svg.append(g);
-    g.querySelectorAll('text').forEach(t => t.setAttribute('transform',
-      `rotate(180 ${t.getAttribute('x')} ${Number(t.getAttribute('y')) - 2.5})`));
+    g.querySelectorAll('text').forEach(t => {
+      const pivot = Number(t.getAttribute('y')) - (t.getAttribute('dominant-baseline') === 'central' ? 0 : 2.5);
+      t.setAttribute('transform', `rotate(180 ${t.getAttribute('x')} ${pivot}) ${t.getAttribute('transform') || ''}`);
+    });
   }
 }
 // Carreau d'allée devant un tableau (par défaut celui du milieu), côté étiquettes
@@ -3077,7 +3135,7 @@ function afficherMagasin() {
 }
 // Barre d'actions du plan, selon ce qui est touché :
 // rien → ＋ Rayon, Entrée, Taille, rayons à placer ; dessin → nom, espace, côté des étiquettes, Valider ;
-// un rayon → Relever, Retourner, Tourner, ± tableau, Dos à dos, ⋯ ; l'entrée → Retirer
+// un rayon → Relever, compteur de tableaux, tuiles Retourner / Tourner / Dos à dos / Plus ; l'entrée → Retirer
 function afficherOutilsMagasin() {
   const outils = $('outilsMagasin'), plan = donnees.plan, choix = editeur.selection, d = editeur.dessin;
   const creer = (balise, texte, classe, parent) => {
@@ -3086,6 +3144,14 @@ function afficherOutilsMagasin() {
     if (classe) e.className = classe;
     parent.append(e);
     return e;
+  };
+  // Tuile « icône + légende » : les actions secondaires se reconnaissent d'un coup d'œil
+  const tuile = (icone, legende, parent, action) => {
+    const b = creer('button', '', 'tuileIcone', parent);
+    creer('span', icone, '', b);
+    b.append(legende);
+    b.onclick = action;
+    return b;
   };
   const tete = (titre, detail, fermer) => {
     const t = creer('div', '', 'teteOutil', outils), bloc = creer('div', '', '', t);
@@ -3124,15 +3190,14 @@ function afficherOutilsMagasin() {
       d.espace = e.id;
       afficherOutilsMagasin();
     });
-    const actions = creer('div', '', 'grilleActions', outils);
-    actions.style.marginTop = '10px';
-    const cote = creer('button', '⇅ Étiquettes de l’autre côté', '', actions);
-    cote.disabled = !n;
-    cote.onclick = () => {
+    const ligne = creer('div', '', 'ligneValider', outils);
+    const cote = tuile('⇅', 'Côté', ligne, () => {
       d.q = n > 1 ? (d.q + 2) % 4 : (d.q + 1) % 4;
       redessinerEditeur();
-    };
-    const valider = creer('button', '✓ Valider', 'principal', actions);
+    });
+    cote.disabled = !n;
+    cote.title = 'Étiquettes de l’autre côté';
+    const valider = creer('button', n ? `✓ Créer le rayon (${pluriel(n, 'tableau').replace('tableaus', 'tableaux')})` : '✓ Créer le rayon', 'principal', ligne);
     valider.disabled = !n;
     valider.onclick = validerDessin;
     return;
@@ -3147,16 +3212,23 @@ function afficherOutilsMagasin() {
       afficherMagasin();
     });
     creer('button', '📷 Relever les étiquettes', 'principal actionPrincipale', outils).onclick = () => ouvrirRayon(choix);
-    const actions = creer('div', '', 'grilleActions', outils);
-    creer('button', '⇄ Retourner', '', actions).onclick = () => retournerRayon(choix);
-    creer('button', '⟳ Tourner', '', actions).onclick = tournerRayon;
-    creer('button', '＋ Tableau', '', actions).onclick = () => changerLongueur(choix, 1);
-    creer('button', '− Tableau', '', actions).onclick = () => changerLongueur(choix, -1);
-    creer('button', '⧉ Dos à dos', '', actions).onclick = () => dosADos(choix);
-    creer('button', editeur.plus ? '⋯ Moins' : '⋯ Plus', '', actions).onclick = () => {
+    // Longueur du rayon : un compteur (un carreau = un tableau)
+    const compteur = creer('div', '', 'compteur', outils), reglage = document.createElement('div');
+    creer('b', 'Tableaux', '', compteur);
+    compteur.append(reglage);
+    creer('button', '−', '', reglage).onclick = () => changerLongueur(choix, -1);
+    creer('span', String(nbTableaux(choix)), '', reglage);
+    creer('button', '＋', '', reglage).onclick = () => changerLongueur(choix, 1);
+    // Forme et position : tuiles icône + légende
+    const tuiles = creer('div', '', 'tuilesIcones', outils);
+    tuile('⇄', 'Retourner', tuiles, () => retournerRayon(choix)).title = 'Étiquettes de l’autre côté';
+    tuile('⟳', 'Tourner', tuiles, tournerRayon);
+    tuile('⧉', 'Dos à dos', tuiles, () => dosADos(choix)).title = 'Créer le rayon d’en face';
+    const plusBtn = tuile('⋯', editeur.plus ? 'Moins' : 'Plus', tuiles, () => {
       editeur.plus = !editeur.plus;
       afficherOutilsMagasin();
-    };
+    });
+    if (editeur.plus) plusBtn.classList.add('active');
     if (editeur.plus) {
       const plus = creer('div', '', 'plusOutil', outils);
       const nom = creer('input', '', 'champOutil', plus);
@@ -3204,11 +3276,16 @@ function afficherOutilsMagasin() {
 
   // 4. Rien de choisi
   editeur.selection = null;
-  creer('p', 'Touchez un rayon pour agir dessus · glissez le fond pour vous déplacer · deux doigts pour zoomer', 'aide', outils);
-  const actions = creer('div', '', 'grilleActions', outils);
-  creer('button', '＋ Rayon', 'principal', actions).onclick = () => commencerDessin(espaceCourant().id);
-  creer('button', plan.entree ? '🚪 Entrée' : '＋ 🚪 Entrée', '', actions).onclick = () =>
-    plan.entree ? choisirObjet('entree') : poserObjet('entree');
+  creer('p', 'Touchez un rayon pour agir dessus · glissez pour vous déplacer · deux doigts pour zoomer', 'aide', outils);
+  creer('button', '＋ Dessiner un rayon', 'principal actionPrincipale', outils).onclick = () => commencerDessin(espaceCourant().id);
+  const tuiles = creer('div', '', 'tuilesIcones trois', outils);
+  tuile('🚪', plan.entree ? 'Entrée' : 'Poser l’entrée', tuiles, () => plan.entree ? choisirObjet('entree') : poserObjet('entree'));
+  const tailleBtn = tuile('📐', 'Taille', tuiles, () => {
+    editeur.taille = !editeur.taille;
+    afficherOutilsMagasin();
+  });
+  if (editeur.taille) tailleBtn.classList.add('active');
+  tuile('☰', 'Liste', tuiles, () => $('magListe').click());
   const aPlacer = donnees.espaces.flatMap(e => e.rayons).filter(r => !plan.rayons[r]);
   if (aPlacer.length) {
     creer('p', `À placer sur le plan (${aPlacer.length}) : touchez pour le poser, puis glissez-le`, 'titreOutil', outils);
@@ -3217,12 +3294,6 @@ function afficherOutilsMagasin() {
       creer('button', `＋ ${nomRayon(r)}`, 'puceRayon pucePlacer', puces).onclick = () => poserObjet(r);
     });
   }
-  const taille = creer('button', editeur.taille ? '📐 Taille du magasin ▴' : '📐 Taille du magasin ▾', 'lien', outils);
-  taille.style.cssText = 'display:block;width:100%;margin-top:8px';
-  taille.onclick = () => {
-    editeur.taille = !editeur.taille;
-    afficherOutilsMagasin();
-  };
   if (!editeur.taille) return;
   const zone = creer('div', '', 'tailleMagasin', outils);
   creer('b', `Magasin ${plan.l} × ${plan.h} m`, 'dimMagasin', zone);
