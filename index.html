@@ -348,6 +348,15 @@ header, .barreVue { padding-right: 110px; }
 body.simulation::before {
   content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 4; height: 4px; background: #ff9f1c; pointer-events: none;
 }
+#simTrouver { display: none; margin: 0 10px 10px; padding: 10px; border: 2px dashed #ff9f1c; border-radius: 14px; }
+body.simulation[data-vue="trouver"] #simTrouver { display: block; }
+#simTrouver small { display: block; margin-bottom: 8px; color: #ff9f1c; font-weight: 700; }
+#simTrouver .simBoutons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#simTrouver button { padding: 10px 8px; font-size: 13px; }
+#simTrouver .simExistant { background: #12402b; color: #2ee58c; }
+#simTrouver .simInconnu { background: #4a1f1f; color: #ffb3b3; }
+html.clair #simTrouver .simExistant { background: #dcf5e8; color: #0f8a57; }
+html.clair #simTrouver .simInconnu { background: #fde4e4; color: #a83b3b; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -477,6 +486,17 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 <div id="barreTrouver" class="barreVue">
   <button id="trouverRetour" aria-label="Accueil">←</button>
   <b>Trouver un article</b>
+</div>
+<div id="simTrouver">
+  <small>🧪 Simuler un scan</small>
+  <div class="simBoutons">
+    <button class="simExistant" data-cas="existant">✓ Produit existant</button>
+    <button class="simInconnu" data-cas="inconnu">✕ Produit inconnu</button>
+    <button data-cas="plusieurs">⧉ Plusieurs étiquettes</button>
+    <button data-cas="horsSchema">🗺 Rayon hors schéma</button>
+    <button data-cas="averifier">⚠ Étiquette à vérifier</button>
+    <button data-cas="hasard">🎲 Au hasard</button>
+  </div>
 </div>
 
 
@@ -1717,6 +1737,10 @@ async function chercherProduit() {
   }
   dernierCode = code;
   dernierMoment = Date.now();
+  signalerCode(code);
+}
+// Un code-barres vient d'être lu (par la caméra ou par la simulation) : son, vibration, résultat
+function signalerCode(code) {
   const trouves = donnees.articles.filter(a => a.ean === code);
   bip(trouves.length ? SON.trouve : SON.inconnu);
   if (navigator.vibrate) navigator.vibrate(trouves.length ? [80, 60, 80] : 300);
@@ -2914,6 +2938,16 @@ function donneesSimulation() {
       }
     });
   });
+  // Mise en avant de Noël : quelques produits ont aussi une étiquette dans le rayon « Noël »
+  // (même code-barres à deux endroits, pour tester « plusieurs étiquettes »)
+  const vedettes = ['3017620422003', '5449000000996']
+    .map(ean => d.articles.find(a => a.ean === ean))
+    .concat(d.articles.find(a => d.noms[a.rayon] === 'Confiserie'));
+  d.articles.filter(a => a.rayon === r && a.tableau === 1 && a.ligne === 1).forEach((a, i) => {
+    const v = vedettes[i % vedettes.length];
+    Object.assign(a, { nom: v.nom, marque: v.marque, format: v.format, prix: v.prix, prixLu: v.prixLu,
+      unitaire: v.unitaire, ean: v.ean, sur: true, averifier: false });
+  });
   return d;
 }
 // EAN-13 valide (préfixe 376 = France) fabriqué à partir d'un numéro
@@ -2973,6 +3007,42 @@ async function basculerSimulation() {
   appliquerSimulation();
   allerA('accueil');
   toast(simulation ? '🧪 Simulation activée · vos données sont à l’abri' : '✓ Retour à vos données réelles', 'info');
+}
+// Simulation : fait comme si la caméra venait de lire un code-barres, selon le cas choisi
+function simulerScan(cas) {
+  const parEan = {};
+  donnees.articles.forEach(a => {
+    if (a.ean) (parEan[a.ean] = parEan[a.ean] || []).push(a);
+  });
+  const uniques = donnees.articles.filter(a => a.ean && parEan[a.ean].length === 1);
+  const surSchema = a => !!donnees.plan.rayons[a.rayon];
+  const auHasard = liste => liste[Math.floor(Math.random() * liste.length)];
+  const CAS = {
+    existant: () => (auHasard(uniques.filter(a => surSchema(a) && !a.averifier)) || {}).ean,
+    plusieurs: () => auHasard(Object.keys(parEan).filter(ean => parEan[ean].length > 1)),
+    horsSchema: () => (auHasard(uniques.filter(a => !surSchema(a))) || {}).ean,
+    averifier: () => (auHasard(uniques.filter(a => a.averifier)) || {}).ean,
+    inconnu: () => {
+      let ean;
+      do ean = eanSimulation(900000000 + Math.floor(Math.random() * 99999999));
+      while (parEan[ean]);
+      return ean;
+    }
+  };
+  if (cas === 'hasard') cas = auHasard(Object.keys(CAS));
+  const code = CAS[cas]();
+  if (!code) {
+    const raisons = {
+      plusieurs: 'aucun produit n’a plusieurs étiquettes',
+      horsSchema: 'tous les rayons sont placés sur le schéma',
+      averifier: 'aucune étiquette n’est à vérifier',
+      existant: 'aucune étiquette sur le schéma'
+    };
+    toast(`🧪 Impossible ici : ${raisons[cas]} (relancez la simulation pour un exemple neuf)`, 'info');
+    return;
+  }
+  signalerCode(code);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
@@ -3235,6 +3305,8 @@ $('btnSimulation').onclick = basculerSimulation;
 const ouvrirCloudReel = $('btnCloud').onclick;
 $('btnCloud').onclick = () => simulation
   ? toast('☁️ Cloud désactivé pendant la simulation', 'info') : ouvrirCloudReel();
+// Trouver : boutons de scan simulé
+document.querySelectorAll('#simTrouver [data-cas]').forEach(b => b.onclick = () => simulerScan(b.dataset.cas));
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
