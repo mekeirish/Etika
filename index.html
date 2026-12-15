@@ -647,6 +647,10 @@ html.clair .tuileIcone.active { background: #dcf5e8; color: #0f8a57; }
 html.clair .compteur { background: #f4f6f9; }
 html.clair .compteur b { color: #3d4957; }
 html.clair .nomPlan.nomCible { fill: #b26a00; }
+/* Consultation (client) : pas de vue détaillée modifiable, seulement la fiche avec le plan */
+body:not(.gestion) #resultat { display: none !important; }
+#btnRevoir { display: none; width: calc(100% - 20px); margin: 0 10px 8px; }
+body[data-vue="trouver"]:not(.gestion) #btnRevoir:not([hidden]) { display: block; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -798,6 +802,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     autocapitalize="off" enterkeyhint="search" aria-label="Chercher un produit">
   <ul id="suggestions" hidden></ul>
 </div>
+<button id="btnRevoir" class="reprendre" hidden></button>
 
 
 <div id="zoneCamera">
@@ -2047,6 +2052,7 @@ let enCours = null;
 const champ = c => $('f' + c[0].toUpperCase() + c.slice(1));
 
 function ouvrirFiche(article) {
+  if (!gestion) return; // consultation : aucune modification possible
   enCours = article;
   const place = etiquettesDe(article.rayon, article.tableau, article.ligne).indexOf(article) + 1;
   $('fLieu').textContent = `${nomEspace(espaceDe(article.rayon))} · ${nomRayon(article.rayon)}`
@@ -5196,6 +5202,19 @@ $('magListe').onclick = () => {
   allerA('plan');
 };
 $('magAVerifier').onclick = ouvrirAVerifier;
+// Consultation : la fiche fermée, un bouton « ↩ Revoir » permet de la rouvrir
+$('mcFermer').onclick = () => {
+  $('modaleClient').hidden = true;
+  const res = dernierResultat;
+  const a = res && res.trouves.length && (res.trouves.includes(res.choisi) ? res.choisi : res.trouves[0]);
+  $('btnRevoir').textContent = a ? `↩ Revoir : ${a.nom || 'produit'}` : '↩ Revoir le résultat';
+  $('btnRevoir').hidden = !res;
+};
+$('btnRevoir').onclick = () => {
+  $('btnRevoir').hidden = true;
+  ouvrirModaleClient();
+};
+['btnCamera', 'btnRescanner', 'mcScanner'].forEach(id => $(id).addEventListener('click', () => $('btnRevoir').hidden = true));
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
