@@ -535,6 +535,8 @@ html.clair #guide { border-color: #d5dce5; background: #fff; }
 html.clair .barreGuide { background: #e3e8ef; }
 html.clair .etapeGuide.prochaine { background: #dcf5e8; color: #0f8a57; }
 html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
+/* Fiche client : une seule carte plein écran, de haut en bas :
+   où (espace › rayon) · l'étiquette · 3 repères · le tableau · le plan (le reste de l'écran) · scanner */
 #modaleClient {
   position: fixed; inset: 0; z-index: 6; display: flex;
   padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
@@ -542,60 +544,115 @@ html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 }
 #modaleClient[hidden] { display: none; }
 .mcCarte {
-  flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px;
-  border-radius: 22px; background: #10151c; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); animation: mcApparait .25s ease-out;
+  flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; padding: 12px;
+  border-radius: 24px; background: #10151c; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); animation: mcApparait .25s ease-out;
 }
 @keyframes mcApparait { from { transform: translateY(24px) scale(.98); opacity: 0; } }
-.mcTete { display: flex; gap: 8px; align-items: flex-start; }
+/* Barre du haut : pastille de l'espace, rayon en gros, fermer */
+.mcBarre { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+#mcLieu { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.mcPastille { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255, 255, 255, .06); }
+#mcLieu div { min-width: 0; }
+#mcLieu small {
+  display: block; overflow: hidden; color: #93a1b3; font-size: 11px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis;
+}
+#mcLieu b { display: block; overflow: hidden; font-size: 19px; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
+#mcFermer {
+  flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 16px;
+  background: rgba(255, 255, 255, .08); box-shadow: none;
+}
+/* L'étiquette, comme en rayon (papier électronique) */
 .mcEtiquette {
-  flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; background: #f1f1ec; color: #111;
-  box-shadow: inset 0 0 0 1px #d6d6cf, 0 4px 14px rgba(0, 0, 0, .3);
+  flex: none; padding: 10px 14px 8px; border-radius: 12px; background: #f1f1ec; color: #111;
+  box-shadow: inset 0 0 0 1px #d6d6cf, 0 6px 18px rgba(0, 0, 0, .35);
 }
 .mcEtiquette b {
   display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  font-size: 16px; line-height: 1.2; text-transform: uppercase;
+  font-size: 15px; line-height: 1.2; letter-spacing: .01em; text-transform: uppercase;
 }
-.mcEtiquette small { display: block; margin-top: 2px; color: #555; font-size: 12px; }
-.mcPrix { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.mcPrix span { font-size: 30px; font-weight: 900; letter-spacing: -.02em; }
-.mcPrix span.sansPrix { font-size: 15px; font-weight: 700; color: #555; }
-#mcFermer { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
-#mcLieu b { display: block; color: #2ee58c; font-size: 16px; }
-#mcLieu small { display: block; margin-top: 2px; color: #c4cfdb; font-size: 13px; }
-#mcAutres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #93a1b3; font-size: 12px; }
+.mcEtiquette small { display: block; margin-top: 2px; color: #5b5b55; font-size: 12px; }
+.mcEtiquette small:empty { display: none; }
+.mcPrix { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.mcPrix span { font-size: 32px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; }
+.mcPrix span.sansPrix { font-size: 15px; font-weight: 700; color: #5b5b55; }
+.mcPrix small { color: #5b5b55; font-size: 12px; }
+/* Même produit à plusieurs endroits */
+#mcAutres { flex: none; display: flex; gap: 6px; overflow-x: auto; color: #93a1b3; font-size: 12px; align-items: center; scrollbar-width: none; }
 #mcAutres:empty { display: none; }
-#mcAutres button { padding: 5px 10px; border-radius: 999px; font-size: 12px; }
-#mcAutres button.actif { background: #2ee58c; color: #062b1a; }
-#mcTableau { flex: none; width: 100%; height: 22vh; max-height: 180px; }
-.mcPlanTete { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #93a1b3; font-size: 12px; }
-#mcRecentrer { flex: none; padding: 5px 10px; font-size: 12px; white-space: nowrap; }
-.mcPlanZone { position: relative; flex: 1; min-height: 120px; overflow: hidden; border-radius: 14px; background: #05080c; }
+#mcAutres button { flex: none; padding: 6px 12px; border-radius: 999px; font-size: 12px; }
+#mcAutres button.actif { background: #ffd166; color: #2a1f00; }
+#mcMessage { margin: 0; color: #c4cfdb; font-size: 14px; line-height: 1.4; text-align: center; }
+/* 3 repères : tableau, étagère, produit */
+#mcReperes { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#mcReperes:empty { display: none; }
+.mcRepere {
+  display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 4px 7px;
+  border-radius: 12px; background: #17202b; text-align: center;
+}
+.mcRepere small { color: #93a1b3; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.mcRepere b { color: #ffd166; font-size: 22px; font-weight: 900; line-height: 1.1; }
+.mcRepere span { color: #c4cfdb; font-size: 11px; white-space: nowrap; }
+/* Le tableau : sa hauteur suit le nombre d'étagères, sans jamais manger le plan */
+#mcTableau { flex: none; display: block; width: 100%; height: auto; max-height: 24vh; }
+/* Le plan : prend tout le reste ; titre et recentrer posés dessus */
+.mcPlanZone {
+  position: relative; flex: 1; min-height: 140px; overflow: hidden; border-radius: 16px;
+  background: #0b0f14; box-shadow: inset 0 0 0 1px #1c2633;
+}
 #mcPlan { display: block; width: 100%; height: 100%; touch-action: none; }
+#mcPlanTitre {
+  position: absolute; top: 8px; left: 8px; max-width: calc(100% - 64px); padding: 6px 10px; border-radius: 999px;
+  background: rgba(16, 21, 28, .88); color: #2ee58c; font-size: 12px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+#mcPlanTitre:empty { display: none; }
+#mcRecentrer {
+  position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  background: rgba(16, 21, 28, .88); font-size: 18px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+#mcRecentrer[hidden] { display: none; }
 #mcHorsPlan {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  padding: 16px; color: #c4cfdb; text-align: center;
+  margin: 0; padding: 16px; color: #c4cfdb; text-align: center;
 }
 #mcHorsPlan[hidden] { display: none; }
-#mcScanner { flex: none; padding: 14px; border-radius: 14px; font-size: 16px; }
-#modaleClient.inconnu #mcTableau, #modaleClient.inconnu .mcPlanTete, #modaleClient.inconnu .mcPlanZone { display: none; }
+#mcScanner { flex: none; padding: 14px; border-radius: 16px; font-size: 16px; }
+/* Produit introuvable : la carte se resserre au centre */
+#modaleClient.inconnu #mcTableau, #modaleClient.inconnu #mcReperes, #modaleClient.inconnu .mcPlanZone { display: none; }
 #modaleClient.inconnu .mcCarte { flex: 1 1 auto; align-self: center; }
-.mcTab { fill: none; stroke: #4b5869; stroke-width: 1.5; }
+/* Dessin du tableau */
+.mcTab { fill: none; stroke: #4b5869; stroke-width: 1.2; }
 .mcTabActif { fill: #ffd166; }
-.mcEntonnoir { fill: #ffd166; fill-opacity: .1; }
-.mcPanneau { fill: #1a222d; stroke: #ffd166; stroke-opacity: .5; stroke-width: 1.5; }
-.mcEtagere { stroke: #4b5869; stroke-width: 3; stroke-linecap: round; }
-.mcPoint { fill: #6b7a8c; }
+.mcTabNum { fill: #6b7a8c; font-size: 10px; font-weight: 700; }
+.mcTabNum.actif { fill: #2a1f00; font-weight: 900; }
+.mcEntonnoir { fill: #ffd166; fill-opacity: .08; }
+.mcPanneau { fill: #151c25; stroke: #ffd166; stroke-opacity: .55; stroke-width: 1.2; }
+.mcRangee { fill: #ffd166; fill-opacity: .1; }
+.mcEtagere { stroke: #3a4656; stroke-width: 3; stroke-linecap: round; }
+.mcPoint { fill: #5c6a7c; }
 .mcCible { fill: #ffd166; stroke: #fff; stroke-width: 2; }
 .mcHalo { fill: #ffd166; }
+.finChemin { fill: #2ee58c; stroke: #0b0f14; stroke-width: 1.5; }
+/* Thème clair */
 html.clair .mcCarte { background: #fff; }
-html.clair .mcPlanZone { background: #dfe5ec; }
-html.clair #mcLieu b { color: #0f8a57; }
-html.clair #mcLieu small { color: #3d4957; }
-html.clair #mcHorsPlan { color: #3d4957; }
-html.clair .mcPanneau { fill: #f4f6f9; }
+html.clair #mcFermer { background: #eef1f5; }
+html.clair .mcPastille { box-shadow: 0 0 0 4px rgba(0, 0, 0, .05); }
+html.clair #mcLieu small, html.clair .mcRepere small { color: #6b7685; }
+html.clair .mcRepere { background: #f2f4f7; }
+html.clair .mcRepere b { color: #b26a00; }
+html.clair .mcRepere span, html.clair #mcMessage, html.clair #mcHorsPlan { color: #3d4957; }
+html.clair .mcPlanZone { background: #fff; box-shadow: inset 0 0 0 1px #e3e8ef; }
+html.clair #mcPlanTitre, html.clair #mcRecentrer { background: rgba(255, 255, 255, .92); }
+html.clair #mcPlanTitre { color: #0f8a57; }
+html.clair #mcRecentrer { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+html.clair .mcPanneau { fill: #f6f8fa; stroke: #e0a800; }
+html.clair .mcRangee { fill-opacity: .18; }
 html.clair .mcEtagere, html.clair .mcTab { stroke: #c4cdd8; }
 html.clair .mcPoint { fill: #b8c2ce; }
 html.clair .mcCible { stroke: #17202b; }
+html.clair .finChemin { fill: #0f8a57; stroke: #fff; }
 #ecranMagasin .barreVue b { flex: 1; }
 #magAVerifier { padding: 8px 10px; border: 1px solid #ffb347; background: #4a3414; color: #ffd8a1; font-size: 13px; }
 #magAVerifier[hidden] { display: none; }
@@ -1010,23 +1067,23 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 <div id="impressionQr"></div>
 <div id="modaleClient" hidden>
   <div class="mcCarte" role="dialog" aria-label="Emplacement du produit">
-    <div class="mcTete">
-      <div class="mcEtiquette">
-        <b id="mcNom"></b>
-        <small id="mcDetail"></small>
-        <div class="mcPrix"><span id="mcPrix"></span><small id="mcUnitaire"></small></div>
-      </div>
+    <div class="mcBarre">
+      <div id="mcLieu"></div>
       <button id="mcFermer" aria-label="Fermer">✕</button>
     </div>
-    <div id="mcLieu"></div>
-    <div id="mcAutres"></div>
-    <svg id="mcTableau" aria-hidden="true"></svg>
-    <div class="mcPlanTete">
-      <span id="mcPlanTitre">Plan du magasin · pincez pour zoomer</span>
-      <button id="mcRecentrer">◎ Recentrer</button>
+    <div class="mcEtiquette">
+      <b id="mcNom"></b>
+      <small id="mcDetail"></small>
+      <div class="mcPrix"><span id="mcPrix"></span><small id="mcUnitaire"></small></div>
     </div>
+    <div id="mcAutres"></div>
+    <p id="mcMessage" hidden></p>
+    <div id="mcReperes"></div>
+    <svg id="mcTableau" aria-hidden="true"></svg>
     <div class="mcPlanZone">
       <svg id="mcPlan"></svg>
+      <span id="mcPlanTitre"></span>
+      <button id="mcRecentrer" aria-label="Recentrer le plan">◎</button>
       <p id="mcHorsPlan" hidden></p>
     </div>
     <button id="mcScanner" class="principal">📷 Scanner un autre produit</button>
@@ -3015,8 +3072,9 @@ function dessinerMagasin(svg, options = {}) {
   });
   // Noms des rayons : dans le sens du rayon, dans l'allée devant les étiquettes ;
   // sinon derrière ; sinon sur le rayon lui-même. Deux noms ne se chevauchent jamais.
+  // interdits (facultatif) : carreaux du chemin ; le nom glisse le long du rayon pour les laisser libres.
   const reserves = new Map(); // carreau → rayon dont le nom y est écrit
-  noms.sort((a, b) => b.cases.length - a.cases.length).forEach(({ r, cases, dx, dy, fx, fy, vise }) => {
+  const placerNom = ({ r, cases, dx, dy, fx, fy, vise }, interdits) => {
     let texte = nomRayon(r);
     const n = cases.length;
     for (const [ox, oy] of [[fx, fy], [-fx, -fy], [0, 0]]) {
@@ -3024,69 +3082,88 @@ function dessinerMagasin(svg, options = {}) {
       let taille = 6.5;
       while (texte.length * taille * .56 > maxi * C - 4 && taille > 5) taille -= .5;
       const k = Math.min(maxi, Math.max(1, Math.ceil((texte.length * taille * .56 + 4) / C)));
-      const debut = Math.round((n - k) / 2); // bande de k carreaux, centrée sur le rayon
-      const bande = Array.from({ length: k }, (_, i) =>
-        [cases[0][0] + dx * (debut + i) + ox, cases[0][1] + dy * (debut + i) + oy]);
-      const libre = bande.every(([x, y]) => !reserves.has(x + ',' + y)
-        && (!dansAllee || x >= 0 && y >= 0 && x < plan.l && y < plan.h && !prises.has(x + ',' + y)));
-      if (!libre) continue;
-      bande.forEach(c => reserves.set(c + '', r));
-      const place = Math.floor((k * C - 4) / (taille * .56));
-      if (texte.length > place) texte = texte.slice(0, Math.max(1, place - 1)) + '…';
-      const cx = (cases[0][0] + dx * (debut + (k - 1) / 2) + ox + .5) * C;
-      const cy = (cases[0][1] + dy * (debut + (k - 1) / 2) + oy + .5) * C;
-      svgEl(svg, 'text', {
-        x: cx, y: cy, 'font-size': taille, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-        class: 'nomPlan' + (vise ? ' nomCible' : ''), transform: dx ? '' : `rotate(-90 ${cx} ${cy})`
-      }, texte);
-      break;
+      const centre = Math.round((n - k) / 2); // bande de k carreaux, centrée sur le rayon
+      const debuts = [centre];
+      if (interdits && dansAllee) {
+        for (let d = -1; d <= n + 1 - k; d++) if (d !== centre) debuts.push(d);
+        debuts.sort((u, v) => Math.abs(u - centre) - Math.abs(v - centre));
+      }
+      for (const debut of debuts) {
+        const bande = Array.from({ length: k }, (_, i) =>
+          [cases[0][0] + dx * (debut + i) + ox, cases[0][1] + dy * (debut + i) + oy]);
+        const libre = bande.every(([x, y]) => !reserves.has(x + ',' + y)
+          && (!dansAllee || x >= 0 && y >= 0 && x < plan.l && y < plan.h && !prises.has(x + ',' + y))
+          && !(interdits && interdits.has(x + ',' + y)));
+        if (!libre) continue;
+        bande.forEach(c => reserves.set(c + '', r));
+        const place = Math.floor((k * C - 4) / (taille * .56));
+        if (texte.length > place) texte = texte.slice(0, Math.max(1, place - 1)) + '…';
+        const cx = (cases[0][0] + dx * (debut + (k - 1) / 2) + ox + .5) * C;
+        const cy = (cases[0][1] + dy * (debut + (k - 1) / 2) + oy + .5) * C;
+        svgEl(svg, 'text', {
+          x: cx, y: cy, 'font-size': taille, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+          class: 'nomPlan' + (vise ? ' nomCible' : ''), transform: dx ? '' : `rotate(-90 ${cx} ${cy})`
+        }, texte);
+        return;
+      }
     }
-  });
+  };
   // Chemin jusqu'au produit : depuis « Vous êtes ici » (QR d'un rayon), sinon depuis l'entrée
   const iciOk = options.ici && plan.rayons[options.ici] && espaceDe(options.ici);
   const depart = iciOk ? devantRayon(options.ici)
     : options.depuisEntree && plan.entree ? [plan.entree.x, plan.entree.y] : null;
-  if (depart) {
-    const arrivee = options.cible && plan.rayons[options.cible.rayon]
-      ? devantRayon(options.cible.rayon, options.cible.tableau) : null;
-    // Le chemin contourne les noms des autres rayons quand c'est possible
-    const evite = new Set([...reserves].filter(([, r]) => r !== (options.cible && options.cible.rayon) && r !== options.ici).map(([c]) => c));
-    const chemin = arrivee && cheminMagasin(depart, arrivee, evite);
-    if (chemin && chemin.length > 1) {
-      // Le pointillé s'interrompt sur les noms : il s'arrête au début du titre et reprend après
-      const sur = p => reserves.has(p + ''), morceaux = [];
-      let morceau = null;
-      chemin.forEach((p, i) => {
-        if (sur(p)) {
-          if (morceau) morceau.push([p[0] - (p[0] - chemin[i - 1][0]) * .65, p[1] - (p[1] - chemin[i - 1][1]) * .65]);
-          morceau = null;
-          return;
-        }
-        if (!morceau) {
-          morceau = i && sur(chemin[i - 1])
-            ? [[p[0] + (chemin[i - 1][0] - p[0]) * .35, p[1] + (chemin[i - 1][1] - p[1]) * .35]] : [];
-          morceaux.push(morceau);
-        }
-        morceau.push(p);
+  const arrivee = depart && options.cible && plan.rayons[options.cible.rayon]
+    ? devantRayon(options.cible.rayon, options.cible.tableau) : null;
+  // Les noms du rayon cherché et du rayon « ici » s'écrivent après le chemin, à côté de lui
+  const duChemin = x => arrivee && (x.r === options.cible.rayon || iciOk && x.r === options.ici);
+  noms.sort((a, b) => b.cases.length - a.cases.length);
+  noms.filter(x => !duChemin(x)).forEach(x => placerNom(x));
+  // Le chemin contourne les noms déjà écrits quand c'est possible
+  const chemin = arrivee && cheminMagasin(depart, arrivee, new Set(reserves.keys()));
+  const interdits = new Set((chemin || []).map(p => p + ''));
+  noms.filter(duChemin).forEach(x => placerNom(x, interdits));
+  if (chemin && chemin.length > 1) {
+    // Le pointillé s'interrompt sur un nom (allée trop étroite pour le contourner) et reprend après
+    const sur = p => reserves.has(p + ''), morceaux = [];
+    // Depuis l'entrée : le pointillé part du bord de la porte, sans passer sur le mot « Entrée »
+    const depuisPorte = chemin[1][0] !== chemin[0][0] ? .85 : .55;
+    let morceau = null;
+    chemin.forEach((p, i) => {
+      if (sur(p)) {
+        if (morceau) morceau.push([p[0] - (p[0] - chemin[i - 1][0]) * .65, p[1] - (p[1] - chemin[i - 1][1]) * .65]);
+        morceau = null;
+        return;
+      }
+      if (!morceau) {
+        morceau = i && sur(chemin[i - 1])
+          ? [[p[0] + (chemin[i - 1][0] - p[0]) * .35, p[1] + (chemin[i - 1][1] - p[1]) * .35]]
+          : i === 0 && !iciOk ? [[p[0] + (chemin[1][0] - p[0]) * depuisPorte, p[1] + (chemin[1][1] - p[1]) * depuisPorte]] : [];
+        morceaux.push(morceau);
+        if (i === 0 && !iciOk) return;
+      }
+      morceau.push(p);
+    });
+    morceaux.filter(m => m.length > 1).forEach(m => {
+      const coins = m.filter((p, i) => i === 0 || i === m.length - 1
+        || p[0] - m[i - 1][0] !== m[i + 1][0] - p[0] || p[1] - m[i - 1][1] !== m[i + 1][1] - p[1]);
+      const trait = svgEl(svg, 'polyline', {
+        points: coins.map(([x, y]) => `${x * C + C / 2},${y * C + C / 2}`).join(' '), fill: 'none', class: 'cheminPlan',
+        'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '5 4',
+        'pointer-events': 'none'
       });
-      morceaux.filter(m => m.length > 1).forEach(m => {
-        const coins = m.filter((p, i) => i === 0 || i === m.length - 1
-          || p[0] - m[i - 1][0] !== m[i + 1][0] - p[0] || p[1] - m[i - 1][1] !== m[i + 1][1] - p[1]);
-        const trait = svgEl(svg, 'polyline', {
-          points: coins.map(([x, y]) => `${x * C + C / 2},${y * C + C / 2}`).join(' '), fill: 'none', class: 'cheminPlan',
-          'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '5 4',
-          'pointer-events': 'none'
-        });
-        svgEl(trait, 'animate', { attributeName: 'stroke-dashoffset', from: 18, to: 0, dur: '1s', repeatCount: 'indefinite' });
-      });
-    }
-    if (iciOk) {
-      const cx = depart[0] * C + C / 2, cy = depart[1] * C + C / 2;
-      const halo = svgEl(svg, 'circle', { cx, cy, r: 7, class: 'iciPlan', 'fill-opacity': .3, 'pointer-events': 'none' });
-      svgEl(halo, 'animate', { attributeName: 'r', values: '5;10;5', dur: '1.6s', repeatCount: 'indefinite' });
-      svgEl(svg, 'circle', { cx, cy, r: 4, class: 'iciPlan', 'pointer-events': 'none' });
-      svgEl(svg, 'text', { x: cx, y: cy - 9, 'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan texteIci' }, 'Vous êtes ici');
-    }
+      svgEl(trait, 'animate', { attributeName: 'stroke-dashoffset', from: 18, to: 0, dur: '1s', repeatCount: 'indefinite' });
+    });
+    // Arrivée : un point net devant le bon tableau
+    svgEl(svg, 'circle', {
+      cx: arrivee[0] * C + C / 2, cy: arrivee[1] * C + C / 2, r: 3.5, class: 'finChemin', 'pointer-events': 'none'
+    });
+  }
+  if (iciOk) {
+    const cx = depart[0] * C + C / 2, cy = depart[1] * C + C / 2;
+    const halo = svgEl(svg, 'circle', { cx, cy, r: 7, class: 'iciPlan', 'fill-opacity': .3, 'pointer-events': 'none' });
+    svgEl(halo, 'animate', { attributeName: 'r', values: '5;10;5', dur: '1.6s', repeatCount: 'indefinite' });
+    svgEl(svg, 'circle', { cx, cy, r: 4, class: 'iciPlan', 'pointer-events': 'none' });
+    svgEl(svg, 'text', { x: cx, y: cy - 9, 'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan texteIci' }, 'Vous êtes ici');
   }
   // Plan retourné (client) : l'entrée en bas de l'écran, les textes restent à l'endroit
   if (options.retourner) {
@@ -4605,45 +4682,52 @@ function vueAutour(svg, a, ici) {
     x: borner((zone.x + zone.l / 2) * CASE, l, plan.l * CASE), y: borner((zone.y + zone.h / 2) * CASE, h, plan.h * CASE), l, h
   };
 }
-// Fiche client : les tableaux du rayon en petit (gauche → droite), et le bon tableau « agrandi » dessous,
-// avec ses étagères et un point par produit ; le produit cherché clignote en jaune. Rien n'est cliquable.
+// Fiche client : les tableaux du rayon numérotés (gauche → droite), et le bon tableau « agrandi » dessous,
+// avec ses étagères et un point par produit ; l'étagère est surlignée, le produit pulse en jaune. Rien n'est cliquable.
 function dessinerTableauClient(svg, a) {
-  const r = a.rayon, n = nbTableaux(r), nL = nbLignes(r, a.tableau), L = 360, H = 190;
+  const r = a.rayon, n = nbTableaux(r), nL = nbLignes(r, a.tableau);
+  const L = 360, rangee = 30, haut = 42, H = haut + nL * rangee + 10;
   svg.setAttribute('viewBox', `0 0 ${L} ${H}`);
+  svg.style.aspectRatio = `${L} / ${H}`;
   svg.textContent = '';
-  const ecart = 3, w = (L - 20 - ecart * (n - 1)) / n, haut = 44;
+  // Les tableaux du rayon, numérotés
+  const ecart = 4, w = (L - 20 - ecart * (n - 1)) / n;
   for (let i = 0; i < n; i++) {
-    svgEl(svg, 'rect', {
-      x: 10 + i * (w + ecart), y: 4, width: w, height: 16, rx: 3, class: i + 1 === a.tableau ? 'mcTabActif' : 'mcTab'
-    });
+    const x = 10 + i * (w + ecart), actif = i + 1 === a.tableau;
+    svgEl(svg, 'rect', { x, y: 2, width: w, height: 18, rx: 4, class: actif ? 'mcTabActif' : 'mcTab' });
+    if (w >= 14) {
+      svgEl(svg, 'text', {
+        x: x + w / 2, y: 11, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'mcTabNum' + (actif ? ' actif' : '')
+      }, i + 1);
+    }
   }
   // Effet de zoom du petit tableau vers le grand
   const xa = 10 + (a.tableau - 1) * (w + ecart);
   svgEl(svg, 'polygon', { points: `${xa},20 ${xa + w},20 ${L - 10},${haut} 10,${haut}`, class: 'mcEntonnoir' });
-  svgEl(svg, 'rect', { x: 10, y: haut, width: L - 20, height: H - haut - 4, rx: 10, class: 'mcPanneau' });
-  const pas = (H - haut - 12) / nL;
+  svgEl(svg, 'rect', { x: 10, y: haut, width: L - 20, height: nL * rangee + 6, rx: 10, class: 'mcPanneau' });
   for (let l = 1; l <= nL; l++) {
-    const y = haut + 4 + l * pas, produits = etiquettesDe(r, a.tableau, l);
-    svgEl(svg, 'line', { x1: 20, x2: L - 20, y1: y, y2: y, class: 'mcEtagere' });
+    const y = haut + 3 + l * rangee, produits = etiquettesDe(r, a.tableau, l);
+    if (l === a.ligne) svgEl(svg, 'rect', { x: 14, y: y - rangee + 2, width: L - 28, height: rangee - 2, rx: 6, class: 'mcRangee' });
+    svgEl(svg, 'line', { x1: 22, x2: L - 22, y1: y, y2: y, class: 'mcEtagere' });
     produits.forEach((p, j) => {
-      const cx = 26 + (j + .5) * (L - 52) / produits.length, cy = y - Math.min(pas * .42, 13);
+      const cx = 26 + (j + .5) * (L - 52) / produits.length, cy = y - rangee / 2 + 1;
       if (p !== a) {
         svgEl(svg, 'circle', { cx, cy, r: 4.5, class: 'mcPoint' });
         return;
       }
       const halo = svgEl(svg, 'circle', { cx, cy, r: 9, class: 'mcHalo', 'fill-opacity': .35 });
-      svgEl(halo, 'animate', { attributeName: 'r', values: '8;16;8', dur: '1.4s', repeatCount: 'indefinite' });
+      svgEl(halo, 'animate', { attributeName: 'r', values: '8;15;8', dur: '1.4s', repeatCount: 'indefinite' });
       svgEl(halo, 'animate', { attributeName: 'fill-opacity', values: '.45;0;.45', dur: '1.4s', repeatCount: 'indefinite' });
-      svgEl(svg, 'circle', { cx, cy, r: 8, class: 'mcCible' });
+      svgEl(svg, 'circle', { cx, cy, r: 7.5, class: 'mcCible' });
     });
   }
 }
-// Fiche client (consultation) : l'étiquette en haut, le tableau au milieu, le plan zoomable en bas.
+// Fiche client (consultation) : où aller en haut, l'étiquette, 3 repères, le tableau, puis le plan zoomable.
 // Tout tient sur un écran ; seul le plan se manipule.
 function ouvrirModaleClient() {
   const res = dernierResultat, modale = $('modaleClient');
   if (!res) return;
-  const { code, trouves, choisi } = res, lieu = $('mcLieu'), autres = $('mcAutres');
+  const { code, trouves, choisi } = res, lieu = $('mcLieu'), autres = $('mcAutres'), reperes = $('mcReperes');
   const texte = (balise, contenu, parent) => {
     const e = document.createElement(balise);
     e.textContent = contenu;
@@ -4652,28 +4736,33 @@ function ouvrirModaleClient() {
   };
   modale.hidden = false;
   modale.classList.toggle('inconnu', !trouves.length);
-  lieu.textContent = '';
-  autres.textContent = '';
+  [lieu, autres, reperes].forEach(e => e.textContent = '');
+  $('mcMessage').hidden = !!trouves.length;
   if (!trouves.length) {
-    $('mcNom').textContent = '😕 Produit introuvable';
-    $('mcDetail').textContent = code && code !== '—' ? `Code ${code}` : '';
+    const titre = texte('div', '', lieu);
+    texte('small', 'Résultat du scan', titre);
+    texte('b', '😕 Produit introuvable', titre);
+    $('mcNom').textContent = code && code !== '—' ? `Code ${code}` : 'Code illisible';
+    $('mcDetail').textContent = '';
     $('mcPrix').textContent = '';
     $('mcUnitaire').textContent = '';
-    texte('small', 'Ce produit n’est pas encore dans le plan du magasin. Un vendeur pourra vous aider.', lieu);
+    $('mcMessage').textContent = 'Ce produit n’est pas encore dans le plan du magasin. Un vendeur pourra vous aider.';
     return;
   }
   const a = trouves.includes(choisi) ? choisi : trouves[0];
   const surLigne = etiquettesDe(a.rayon, a.tableau, a.ligne), place = surLigne.indexOf(a) + 1;
+  // En haut : l'espace (avec sa couleur) et le rayon
+  texte('span', '', lieu).className = 'mcPastille';
+  lieu.firstChild.style.background = couleurEspace(a.rayon);
+  const titre = texte('div', '', lieu);
+  texte('small', nomEspace(espaceDe(a.rayon)), titre);
+  texte('b', nomRayon(a.rayon), titre);
   // L'étiquette, comme en rayon
   $('mcNom').textContent = a.nom || 'Produit';
   $('mcDetail').textContent = [a.marque, a.format].filter(Boolean).join(' · ');
   $('mcPrix').textContent = a.prix ? `${Number(a.prix).toFixed(2).replace('.', ',')} €` : 'Prix affiché en rayon';
   $('mcPrix').className = a.prix ? '' : 'sansPrix';
   $('mcUnitaire').textContent = a.prix ? (a.unitaire || '').replace('.', ',') : '';
-  // L'emplacement, en mots simples
-  texte('b', `📍 ${nomEspace(espaceDe(a.rayon))} › ${nomRayon(a.rayon)}`, lieu);
-  texte('small', `Tableau ${a.tableau} sur ${nbTableaux(a.rayon)} · ${ordinal(a.ligne, true)} étagère en partant du haut · `
-    + `${ordinal(place)} produit depuis la gauche`, lieu);
   // Même produit à plusieurs endroits : on passe de l'un à l'autre
   if (trouves.length > 1) {
     texte('span', 'Aussi en :', autres);
@@ -4687,15 +4776,27 @@ function ouvrirModaleClient() {
       };
     });
   }
+  // 3 repères, dans l'ordre où on les cherche en rayon
+  [
+    ['Tableau', a.tableau, `sur ${nbTableaux(a.rayon)}`],
+    ['Étagère', ordinal(a.ligne, true), 'depuis le haut'],
+    ['Produit', ordinal(place), 'depuis la gauche']
+  ].forEach(([nom, valeur, aide]) => {
+    const r = texte('div', '', reperes);
+    r.className = 'mcRepere';
+    texte('small', nom, r);
+    texte('b', valeur, r);
+    texte('span', aide, r);
+  });
   dessinerTableauClient($('mcTableau'), a);
-  // Le plan : cadré sur le produit (et le chemin depuis « Vous êtes ici »)
+  // Le plan : cadré sur le produit (et le chemin depuis « Vous êtes ici » ou l'entrée)
   const surSchema = !!donnees.plan.rayons[a.rayon], ici = iciActuel();
   $('mcHorsPlan').hidden = surSchema;
   $('mcPlan').style.visibility = surSchema ? '' : 'hidden';
   $('mcRecentrer').hidden = !surSchema;
-  $('mcPlanTitre').textContent = !surSchema ? 'Plan du magasin'
+  $('mcPlanTitre').textContent = !surSchema ? ''
     : ici && ici !== a.rayon ? '🚶 Suivez le chemin vert'
-      : !ici && donnees.plan.entree ? '🚶 Le chemin depuis l’entrée' : 'Plan du magasin · pincez pour zoomer';
+      : !ici && donnees.plan.entree ? '🚶 Depuis l’entrée' : 'Pincez pour zoomer';
   if (!surSchema) {
     $('mcHorsPlan').textContent = `Ce rayon n’est pas encore sur le plan : cherchez l’espace « ${nomEspace(espaceDe(a.rayon))} ».`;
     return;
