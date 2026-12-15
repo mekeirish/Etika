@@ -3015,7 +3015,7 @@ function dessinerMagasin(svg, options = {}) {
   });
   // Noms des rayons : dans le sens du rayon, dans l'allée devant les étiquettes ;
   // sinon derrière ; sinon sur le rayon lui-même. Deux noms ne se chevauchent jamais.
-  const reserves = new Set();
+  const reserves = new Map(); // carreau → rayon dont le nom y est écrit
   noms.sort((a, b) => b.cases.length - a.cases.length).forEach(({ r, cases, dx, dy, fx, fy, vise }) => {
     let texte = nomRayon(r);
     const n = cases.length;
@@ -3030,7 +3030,7 @@ function dessinerMagasin(svg, options = {}) {
       const libre = bande.every(([x, y]) => !reserves.has(x + ',' + y)
         && (!dansAllee || x >= 0 && y >= 0 && x < plan.l && y < plan.h && !prises.has(x + ',' + y)));
       if (!libre) continue;
-      bande.forEach(c => reserves.add(c + ''));
+      bande.forEach(c => reserves.set(c + '', r));
       const place = Math.floor((k * C - 4) / (taille * .56));
       if (texte.length > place) texte = texte.slice(0, Math.max(1, place - 1)) + '…';
       const cx = (cases[0][0] + dx * (debut + (k - 1) / 2) + ox + .5) * C;
@@ -3049,16 +3049,36 @@ function dessinerMagasin(svg, options = {}) {
   if (depart) {
     const arrivee = options.cible && plan.rayons[options.cible.rayon]
       ? devantRayon(options.cible.rayon, options.cible.tableau) : null;
-    const chemin = arrivee && cheminMagasin(depart, arrivee);
+    // Le chemin contourne les noms des autres rayons quand c'est possible
+    const evite = new Set([...reserves].filter(([, r]) => r !== (options.cible && options.cible.rayon) && r !== options.ici).map(([c]) => c));
+    const chemin = arrivee && cheminMagasin(depart, arrivee, evite);
     if (chemin && chemin.length > 1) {
-      const coins = chemin.filter((p, i) => i === 0 || i === chemin.length - 1
-        || p[0] - chemin[i - 1][0] !== chemin[i + 1][0] - p[0] || p[1] - chemin[i - 1][1] !== chemin[i + 1][1] - p[1]);
-      const trait = svgEl(svg, 'polyline', {
-        points: coins.map(([x, y]) => `${x * C + C / 2},${y * C + C / 2}`).join(' '), fill: 'none', class: 'cheminPlan',
-        'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '5 4',
-        'pointer-events': 'none'
+      // Le pointillé s'interrompt sur les noms : il s'arrête au début du titre et reprend après
+      const sur = p => reserves.has(p + ''), morceaux = [];
+      let morceau = null;
+      chemin.forEach((p, i) => {
+        if (sur(p)) {
+          if (morceau) morceau.push([p[0] - (p[0] - chemin[i - 1][0]) * .65, p[1] - (p[1] - chemin[i - 1][1]) * .65]);
+          morceau = null;
+          return;
+        }
+        if (!morceau) {
+          morceau = i && sur(chemin[i - 1])
+            ? [[p[0] + (chemin[i - 1][0] - p[0]) * .35, p[1] + (chemin[i - 1][1] - p[1]) * .35]] : [];
+          morceaux.push(morceau);
+        }
+        morceau.push(p);
       });
-      svgEl(trait, 'animate', { attributeName: 'stroke-dashoffset', from: 18, to: 0, dur: '1s', repeatCount: 'indefinite' });
+      morceaux.filter(m => m.length > 1).forEach(m => {
+        const coins = m.filter((p, i) => i === 0 || i === m.length - 1
+          || p[0] - m[i - 1][0] !== m[i + 1][0] - p[0] || p[1] - m[i - 1][1] !== m[i + 1][1] - p[1]);
+        const trait = svgEl(svg, 'polyline', {
+          points: coins.map(([x, y]) => `${x * C + C / 2},${y * C + C / 2}`).join(' '), fill: 'none', class: 'cheminPlan',
+          'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '5 4',
+          'pointer-events': 'none'
+        });
+        svgEl(trait, 'animate', { attributeName: 'stroke-dashoffset', from: 18, to: 0, dur: '1s', repeatCount: 'indefinite' });
+      });
     }
     if (iciOk) {
       const cx = depart[0] * C + C / 2, cy = depart[1] * C + C / 2;
@@ -3087,8 +3107,9 @@ function devantRayon(r, tableau) {
   const [fx, fy] = DIRECTIONS[(place.q + 1) % 4];
   return [x + fx, y + fy];
 }
-// Plus court chemin dans les allées (sans traverser les rayons), de carreau en carreau ; null si impossible
-function cheminMagasin(depart, arrivee) {
+// Plus court chemin dans les allées (sans traverser les rayons), de carreau en carreau ; null si impossible.
+// evite (facultatif) : carreaux à contourner si possible (noms des rayons) ; sinon on passe quand même.
+function cheminMagasin(depart, arrivee, evite) {
   const plan = donnees.plan, prises = new Set();
   Object.entries(plan.rayons).forEach(([id, p]) => {
     if (espaceDe(Number(id))) casesRayon(Number(id), p).forEach(c => prises.add(c + ''));
@@ -3105,12 +3126,12 @@ function cheminMagasin(depart, arrivee) {
     DIRECTIONS.forEach(([dx, dy]) => {
       const v = [p[0] + dx, p[1] + dy], k = cle(v);
       if (k in precedent || v[0] < 0 || v[1] < 0 || v[0] >= plan.l || v[1] >= plan.h) return;
-      if (prises.has(k) && k !== fin) return;
+      if ((prises.has(k) || evite && evite.has(k)) && k !== fin) return;
       precedent[k] = cle(p);
       file.push(v);
     });
   }
-  return null;
+  return evite && evite.size ? cheminMagasin(depart, arrivee) : null;
 }
 // Rayon où se trouve le client (QR scanné il y a moins de 2 h, rayon placé sur le schéma)
 function iciActuel() {
