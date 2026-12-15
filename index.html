@@ -339,6 +339,15 @@ html.clair #outilsMagasin { border-color: #d5dce5; background: #e9edf2; }
 html.clair #btnMagasin { background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
 html.clair .groupeEspace h4 { color: #3d4957; }
 html.clair .tailleMagasin { color: #5b6878; }
+header, .barreVue { padding-right: 110px; }
+#btnSimulation {
+  position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 60px; z-index: 3;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 19px; opacity: .6;
+}
+#btnSimulation.actif { opacity: 1; background: #ff9f1c; box-shadow: 0 0 0 3px rgba(255, 159, 28, .35); }
+body.simulation::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 4; height: 4px; background: #ff9f1c; pointer-events: none;
+}
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -404,6 +413,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 </head>
 <body>
 <button id="btnTheme" aria-label="Basculer entre mode clair et mode sombre">☀️</button>
+<button id="btnSimulation" aria-label="Simulation : afficher un exemple complet (développement)">🧪</button>
 <header>
 <button id="btnRetour" aria-label="Retour au plan du magasin">←</button>
   <button id="btnPrec" aria-label="Rayon précédent">◀</button>
@@ -656,9 +666,15 @@ function memePlace(a) {
   return a.rayon === donnees.rayon && a.tableau === donnees.tableau && a.ligne === donnees.ligne;
 }
 
+// En simulation, tout est enregistré à part (clé « simulation ») : les vraies données ne sont jamais touchées
 function sauver() {
-  if (base) base.transaction('etat', 'readwrite').objectStore('etat').put(donnees, 'donnees');
+  if (base) base.transaction('etat', 'readwrite').objectStore('etat').put(donnees, simulation ? 'simulation' : 'donnees');
 }
+// Mode simulation (outil de développement, à supprimer plus tard) : remplit l'application avec un exemple complet
+let simulation = false;
+try {
+  simulation = localStorage.getItem('etikaSimulation') === '1';
+} catch (e) {}
 
 let audio = null;
 const SON = {
@@ -2762,6 +2778,202 @@ function rangerRayons(destination) {
     afficherPlan();
   });
 }
+// Exemple de magasin pour la simulation.
+// Rayon : [nom, nombre de tableaux, place sur le schéma [x, y, quart de tour] ou null, produits]
+// Produit : [nom, marque, format, prix]
+const CATALOGUE_SIMULATION = [
+  { nom: 'Épicerie salée', rayons: [
+    ['Pâtes & riz', 5, [6, 3, 2], [
+      ['SPAGHETTI N 5', 'BARILLA', '500 g', 1.29], ['PENNE RIGATE', 'PANZANI', '500 g', 1.15],
+      ['COQUILLETTES', 'LUSTUCRU', '1 kg', 1.89], ['RIZ BASMATI', 'TAUREAU AILE', '1 kg', 3.45],
+      ['RIZ LONG GRAIN', 'UNCLE BENS', '500 g', 2.29], ['TORTELLINI JAMBON', 'RANA', '250 g', 3.19],
+      ['SEMOULE MOYENNE', 'TIPIAK', '500 g', 1.39], ['LASAGNES', 'BARILLA', '500 g', 2.09]]],
+    ['Conserves', 4, [2, 4, 0], [
+      ['PETITS POIS CAROTTES', 'BONDUELLE', '400 g', 1.59], ['THON ENTIER AU NATUREL', 'PETIT NAVIRE', '140 g', 2.49],
+      ['MAIS DOUX', 'GEANT VERT', '285 g', 1.35], ['SARDINES HUILE OLIVE', 'CONNETABLE', '135 g', 2.79],
+      ['RAVIOLI PUR BOEUF', 'BUITONI', '800 g', 3.25], ['HARICOTS VERTS EXTRA FINS', 'BONDUELLE', '400 g', 1.99],
+      ['CASSOULET', 'WILLIAM SAURIN', '840 g', 4.29], ['TOMATES PELEES', 'CIRIO', '400 g', 1.09]]],
+    ['Sauces & condiments', 4, [16, 3, 2], [
+      ['KETCHUP', 'HEINZ', '460 g', 2.59], ['MAYONNAISE', 'AMORA', '235 g', 1.99],
+      ['MOUTARDE DE DIJON', 'MAILLE', '215 g', 1.79], ['SAUCE BOLOGNAISE', 'PANZANI', '400 g', 2.15],
+      ['HUILE D OLIVE VIERGE', 'PUGET', '1 L', 8.99], ['VINAIGRE BALSAMIQUE', 'MAILLE', '25 cl', 2.69],
+      ['SEL FIN IODE', 'LA BALEINE', '500 g', 0.89], ['PESTO ALLA GENOVESE', 'BARILLA', '190 g', 2.95]]]
+  ] },
+  { nom: 'Épicerie sucrée', rayons: [
+    ['Petit-déjeuner', 5, [13, 4, 0], [
+      ['PATE A TARTINER', 'NUTELLA', '400 g', 3.49, '3017620422003'], ['CORN FLAKES', 'KELLOGG S', '500 g', 2.99],
+      ['MUESLI CROUSTILLANT', 'JORDANS', '500 g', 3.79], ['CONFITURE FRAISES', 'BONNE MAMAN', '370 g', 2.65],
+      ['MIEL DE FLEURS', 'LUNE DE MIEL', '500 g', 5.49], ['CAFE MOULU', 'CARTE NOIRE', '250 g', 3.49],
+      ['THE VERT MENTHE', 'LIPTON', '40 g', 2.39], ['CHOCOLAT EN POUDRE', 'BANANIA', '400 g', 3.15]]],
+    ['Biscuits', 4, [5, 7, 2], [
+      ['PRINCE CHOCOLAT', 'LU', '300 g', 2.19], ['PETIT BEURRE', 'LU', '200 g', 1.45],
+      ['GALETTES PUR BEURRE', 'ST MICHEL', '130 g', 1.69], ['COOKIES PEPITES', 'GRANOLA', '184 g', 2.35],
+      ['MADELEINES', 'ST MICHEL', '250 g', 2.49], ['GAUFRETTES VANILLE', 'DELACRE', '175 g', 1.89],
+      ['BARQUETTES FRAISE', 'LU', '120 g', 1.59], ['PALMIERS', 'ST MICHEL', '100 g', 1.29]]],
+    ['Confiserie', 3, [2, 8, 0], [
+      ['TABLETTE NOIR 70%', 'LINDT', '100 g', 2.49], ['CHOCOLAT AU LAIT', 'MILKA', '100 g', 1.39],
+      ['BONBONS FRAISE TAGADA', 'HARIBO', '120 g', 1.49], ['CARAMELS BEURRE SALE', 'CARAMBAR', '200 g', 2.39],
+      ['DRAGEES CHOCOLAT', 'M&M S', '250 g', 3.69], ['PATE DE FRUITS', 'CEMOI', '300 g', 3.25]]]
+  ] },
+  { nom: 'Boissons', rayons: [
+    ['Eaux', 4, [16, 7, 2], [
+      ['EAU MINERALE NATURELLE', 'EVIAN', '1.5 L', 0.89], ['EAU GAZEUSE', 'SAN PELLEGRINO', '1 L', 0.99],
+      ['EAU DE SOURCE', 'CRISTALINE', '6 x 1.5 L', 1.79], ['EAU PETILLANTE', 'BADOIT', '1 L', 0.95],
+      ['EAU MINERALE', 'VITTEL', '6 x 1.5 L', 3.49], ['EAU AROMATISEE CITRON', 'VOLVIC', '1.5 L', 1.39]]],
+    ['Sodas & jus', 5, [13, 8, 0], [
+      ['COCA-COLA', 'COCA-COLA', '33 cl', 0.79, '5449000000996'], ['ORANGINA', 'ORANGINA', '1.5 L', 2.29],
+      ['THE GLACE PECHE', 'LIPTON', '1.5 L', 1.89], ['JUS D ORANGE 100%', 'TROPICANA', '1 L', 2.99],
+      ['JUS DE POMME', 'JOKER', '1 L', 1.69], ['LIMONADE', 'LORINA', '75 cl', 2.15],
+      ['SODA AGRUMES', 'SCHWEPPES', '1.5 L', 1.99], ['NECTAR MANGUE', 'JOKER', '1 L', 1.89]]],
+    ['Bières & vins', 5, [6, 11, 2], [
+      ['BIERE BLONDE', 'KRONENBOURG', '6 x 25 cl', 4.49], ['BIERE ABBAYE', 'LEFFE', '75 cl', 3.29],
+      ['BORDEAUX ROUGE', 'MOUTON CADET', '75 cl', 9.95], ['COTES DE PROVENCE ROSE', 'MINUTY', '75 cl', 12.90],
+      ['CHAMPAGNE BRUT', 'NICOLAS FEUILLATTE', '75 cl', 27.50], ['CIDRE BRUT', 'LOIC RAISON', '75 cl', 2.79],
+      ['BIERE BLANCHE', 'HOEGAARDEN', '6 x 25 cl', 5.99]]]
+  ] },
+  { nom: 'Frais', rayons: [
+    ['Yaourts & desserts', 6, [25, 2, 1], [
+      ['YAOURT NATURE', 'DANONE', '4 x 125 g', 1.49], ['LAIT DEMI ECREME', 'LACTEL', '1 L', 1.09],
+      ['CREME DESSERT CHOCOLAT', 'DANETTE', '4 x 125 g', 1.99], ['FROMAGE BLANC', 'JOCKEY', '500 g', 1.79],
+      ['YAOURT AUX FRUITS', 'YOPLAIT', '8 x 125 g', 2.69], ['SKYR NATURE', 'SIGGI S', '450 g', 3.29],
+      ['RIZ AU LAIT', 'LA LAITIERE', '4 x 115 g', 2.45], ['BEURRE DOUX', 'PRESIDENT', '250 g', 2.59]]],
+    ['Fromages', 5, [25, 9, 1], [
+      ['EMMENTAL RAPE', 'ENTREMONT', '200 g', 2.29], ['CAMEMBERT', 'PRESIDENT', '250 g', 2.15],
+      ['COMTE 12 MOIS', 'JURAFLORE', '200 g', 4.49], ['MOZZARELLA', 'GALBANI', '125 g', 1.29],
+      ['CHEVRE BUCHE', 'SOIGNON', '180 g', 2.69], ['ROQUEFORT', 'SOCIETE', '100 g', 2.99]]],
+    ['Charcuterie', 4, [2, 0, 0], [
+      ['JAMBON BLANC X4', 'FLEURY MICHON', '160 g', 2.89], ['SAUCISSON SEC', 'COCHONOU', '250 g', 3.99],
+      ['LARDONS FUMES', 'HERTA', '2 x 75 g', 2.19], ['BLANC DE POULET', 'LE GAULOIS', '120 g', 2.49],
+      ['CHORIZO DOUX', 'JUSTIN BRIDOU', '100 g', 1.99], ['RILLETTES DU MANS', 'BORDEAU CHESNEL', '220 g', 2.79]]]
+  ] },
+  { nom: 'Hygiène & Entretien', rayons: [
+    ['Hygiène', 4, [2, 12, 0], [
+      ['GEL DOUCHE', 'DOP', '250 ml', 1.99], ['SHAMPOOING', 'ELSEVE', '290 ml', 3.49],
+      ['DENTIFRICE', 'SIGNAL', '75 ml', 1.79], ['DEODORANT BILLE', 'NIVEA', '50 ml', 2.39],
+      ['SAVON LIQUIDE', 'LE PETIT MARSEILLAIS', '300 ml', 2.25], ['COTON TIGES', 'DEMAK UP', '200 pieces', 1.49]]],
+    ['Entretien', 5, [17, 11, 2], [
+      ['LESSIVE LIQUIDE', 'ARIEL', '1.35 L', 9.99], ['LIQUIDE VAISSELLE', 'PAIC', '500 ml', 1.89],
+      ['NETTOYANT SOL', 'ST MARC', '1.25 L', 3.19], ['ESSUIE-TOUT', 'OKAY', '4 rouleaux', 3.49],
+      ['PAPIER TOILETTE', 'LOTUS', '12 rouleaux', 5.99], ['ADOUCISSANT', 'SOUPLINE', '1.2 L', 3.79],
+      ['EPONGES GRATTANTES', 'SPONTEX', '3 pieces', 1.99]]]
+  ] },
+  { nom: 'Saisonnier', rayons: [
+    ['Noël', 3, null, [
+      ['CALENDRIER DE L AVENT', 'KINDER', '234 g', 9.99], ['TRUFFES FANTAISIE', 'MATHEZ', '250 g', 4.49],
+      ['BUCHE GLACEE', 'MIKO', '1 L', 6.99], ['PAPILLOTES', 'REVILLON', '375 g', 7.95]]]
+  ] }
+];
+// Fabrique un magasin d'exemple complet (toujours le même) : espaces, rayons, tableaux, lignes,
+// étiquettes (quelques-unes à vérifier), schéma du magasin avec entrée
+function donneesSimulation() {
+  let graine = 20261215;
+  const hasard = n => (graine = graine * 16807 % 2147483647) % n;
+  // Variantes pour ne pas répéter deux fois la même étiquette dans un rayon
+  const VARIANTES = [['', 1], [' BIO', 1.35], [' FAMILIAL', 1.8], [' LOT X2', 1.9], [' MAXI FORMAT', 2.4],
+    [' EDITION LIMITEE', 1.2], [' PRIX MALIN', .75], [' SELECTION', 1.5]];
+  const vraisEan = new Set(); // un vrai code-barres n'apparaît qu'une fois
+  const d = {
+    rayon: 1, tableau: 1, ligne: 1, lignes: {}, tableaux: {}, noms: {}, articles: [], espace: 1, espaces: [],
+    plan: { l: 27, h: 17, rayons: {}, entree: { x: 12, y: 16 } }
+  };
+  let r = 0, numero = 0;
+  CATALOGUE_SIMULATION.forEach((espace, i) => {
+    const e = { id: i + 1, nom: espace.nom, rayons: [] };
+    d.espaces.push(e);
+    espace.rayons.forEach(([nom, nbTab, place, produits]) => {
+      r++;
+      e.rayons.push(r);
+      d.noms[r] = nom;
+      d.tableaux[r] = nbTab;
+      if (place) d.plan.rayons[r] = { x: place[0], y: place[1], q: place[2] };
+      const prefixe = nom.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+      let k = 0;
+      for (let t = 1; t <= nbTab; t++) {
+        const nbL = 4 + hasard(2);
+        d.lignes[r + '-' + t] = nbL;
+        for (let l = 1; l <= nbL; l++) {
+          if (t === nbTab && l === nbL) continue; // dernière ligne encore vide, comme en vrai
+          const nb = 2 + hasard(3);
+          for (let j = 0; j < nb; j++, k++) {
+            const [pNom, marque, format, prixBase, vraiEan] = produits[k % produits.length];
+            const [suffixe, facteur] = VARIANTES[Math.floor(k / produits.length) % VARIANTES.length];
+            const prix = (prixBase * facteur).toFixed(2);
+            const doute = hasard(15) === 0;
+            numero++;
+            d.articles.push({
+              id: numero, rayon: r, tableau: t, ligne: l,
+              nom: pNom + suffixe, marque, format,
+              prix: doute ? '' : prix, prixLu: doute ? '' : prix,
+              unitaire: prixUnitaire(format, Number(prix)),
+              ean: vraiEan && !vraisEan.has(vraiEan) ? vraisEan.add(vraiEan) && vraiEan : eanSimulation(numero),
+              code: `${prefixe}-${String(numero).padStart(3, '0')}`,
+              sur: !doute, averifier: doute
+            });
+          }
+        }
+      }
+    });
+  });
+  return d;
+}
+// EAN-13 valide (préfixe 376 = France) fabriqué à partir d'un numéro
+function eanSimulation(n) {
+  const base = '376' + String(n).padStart(9, '0');
+  const somme = [...base].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0);
+  return base + (10 - somme % 10) % 10;
+}
+// Prix au kilo ou au litre à partir du format (« 500 g », « 6 x 1.5 L »…) ; vide pour les pièces
+function prixUnitaire(format, prix) {
+  const m = format.match(/^(?:(\d+)\s*x\s*)?([\d.]+)\s*(g|kg|ml|cl|L)$/i);
+  if (!m || !prix) return '';
+  const quantite = (Number(m[1]) || 1) * Number(m[2]) / { g: 1000, kg: 1, ml: 1000, cl: 100, l: 1 }[m[3].toLowerCase()];
+  return `${(prix / quantite).toFixed(2)} €/${/g$/i.test(m[3]) ? 'kg' : 'L'}`;
+}
+// Lit une entrée de la base du téléphone (null si absente)
+function lireCle(cle) {
+  return new Promise(resolve => {
+    if (!base) return resolve(null);
+    const lecture = base.transaction('etat').objectStore('etat').get(cle);
+    lecture.onsuccess = () => resolve(lecture.result || null);
+    lecture.onerror = () => resolve(null);
+  });
+}
+// neuve = true : exemple tout neuf ; sinon on reprend la simulation en cours (après un rechargement)
+async function chargerSimulation(neuve) {
+  donnees = (!neuve && await lireCle('simulation')) || donneesSimulation();
+  completer();
+  sauver();
+}
+function appliquerSimulation() {
+  document.body.classList.toggle('simulation', simulation);
+  $('btnSimulation').classList.toggle('actif', simulation);
+}
+// Active : exemple complet tout neuf. Désactive : retour aux vraies données, intactes.
+async function basculerSimulation() {
+  if (flux) fermerCamera();
+  simulation = !simulation;
+  try {
+    localStorage.setItem('etikaSimulation', simulation ? '1' : '');
+  } catch (e) {}
+  if (simulation) {
+    await chargerSimulation(true);
+  } else {
+    donnees = (await lireCle('donnees')) || {
+      rayon: 1, tableau: 1, ligne: 1, lignes: {}, tableaux: {}, noms: {}, articles: [],
+      espace: 1, espaces: [{ id: 1, nom: '', rayons: [1] }]
+    };
+    completer();
+  }
+  editeur.vue = null;
+  editeur.selection = null;
+  organiser.actif = false;
+  organiser.choix.clear();
+  $('revue').hidden = true;
+  $('cloud').hidden = true;
+  appliquerSimulation();
+  allerA('accueil');
+  toast(simulation ? '🧪 Simulation activée · vos données sont à l’abri' : '✓ Retour à vos données réelles', 'info');
+}
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
   const a = {
@@ -3018,6 +3230,11 @@ $('btnToutChoisir').onclick = () => {
   rayons.forEach(r => tous ? organiser.choix.delete(r) : organiser.choix.add(r));
   afficherPlan();
 };
+$('btnSimulation').onclick = basculerSimulation;
+// Pas de cloud en simulation : l'exemple ne doit jamais remplacer la vraie sauvegarde
+const ouvrirCloudReel = $('btnCloud').onclick;
+$('btnCloud').onclick = () => simulation
+  ? toast('☁️ Cloud désactivé pendant la simulation', 'info') : ouvrirCloudReel();
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
@@ -3193,7 +3410,13 @@ $('nomEspace').onchange = () => {
 });
 
 document.body.dataset.vue = 'accueil';
-ouvrirBase().then(() => allerA('accueil'));
+// Au démarrage : vraies données, ou la simulation en cours si elle était active
+ouvrirBase()
+  .then(() => simulation ? chargerSimulation(false) : null)
+  .then(() => {
+    appliquerSimulation();
+    allerA('accueil');
+  });
 </script>
 <!-- mastercode:modules:start -->
 <script>
