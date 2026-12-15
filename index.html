@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#141214">
+<meta name="theme-color" content="#0b1119">
 <title>Etika</title>
 <style id="themeClair">
 /* Mode clair : actif quand <html> a la classe « clair » */
@@ -310,8 +310,16 @@ body[data-vue="magasin"] #ecranMagasin { display: flex; }
 .pastilleCouleur { width: 12px; height: 12px; border-radius: 50%; }
 .puces { display: flex; flex-wrap: wrap; gap: 6px; }
 .puceRayon { padding: 8px 12px; border: 2px solid transparent; border-radius: 999px; font-size: 13px; }
-.tailleMagasin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; color: #93a1b3; font-size: 13px; }
-.tailleMagasin button { min-width: 38px; padding: 7px 10px; }
+.tailleMagasin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 10px; margin-top: 14px; }
+.dimMagasin { width: 100%; text-align: center; font-size: 14px; }
+.blocCroix { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #93a1b3; font-size: 12px; }
+.croix { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 40px); gap: 3px; }
+.croix button { padding: 0; font-size: 15px; }
+.croix .c-haut { grid-area: 1 / 2; }
+.croix .c-gauche { grid-area: 2 / 1; }
+.croix .c-droite { grid-area: 2 / 3; }
+.croix .c-bas { grid-area: 3 / 2; }
+.centreCroix { grid-area: 2 / 2; display: flex; align-items: center; justify-content: center; color: #2ee58c; font-size: 20px; font-weight: 800; }
 #btnMagasin { display: block; width: 100%; margin-top: 12px; padding: 8px; border-radius: 14px; background: #1a222d; }
 #miniMagasin { display: block; width: 100%; height: 150px; border-radius: 10px; background: #05080c; pointer-events: none; }
 #btnMagasin span { display: block; margin-top: 6px; font-size: 13px; }
@@ -331,6 +339,33 @@ html.clair #outilsMagasin { border-color: #d5dce5; background: #e9edf2; }
 html.clair #btnMagasin { background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
 html.clair .groupeEspace h4 { color: #3d4957; }
 html.clair .tailleMagasin { color: #5b6878; }
+#blocListe { margin: 8px 0; }
+#blocListe summary {
+  display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
+  background: #1a222d; font-weight: 700; list-style: none; cursor: pointer;
+}
+#blocListe summary::-webkit-details-marker { display: none; }
+#blocListe summary::after { content: '▾'; color: #93a1b3; }
+#blocListe[open] summary { margin-bottom: 8px; }
+#blocListe[open] summary::after { content: '▴'; }
+body.scan #blocListe { display: none; }
+html.clair #blocListe summary { background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
+#btnOrganiser { padding: 0 12px; font-size: 14px; white-space: nowrap; }
+#barreSelection { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 10px; border-radius: 12px; background: #12402b; }
+#barreSelection span { flex: 1; font-weight: 700; }
+#barreSelection button { padding: 8px 12px; font-size: 14px; }
+.grille.selection .tuile { position: relative; }
+.grille.selection .tuile::after {
+  content: ''; position: absolute; top: 10px; right: 10px; width: 20px; height: 20px;
+  border: 2px solid #4b5869; border-radius: 50%; text-align: center; line-height: 20px; font-size: 13px; font-weight: 800;
+}
+.grille.selection .tuile.choisie { border-color: #2ee58c; }
+.grille.selection .tuile.choisie::after { content: '✓'; border-color: #2ee58c; background: #2ee58c; color: #062b1a; }
+.grille.selection .tuile.ajout { display: none; }
+#zoneEspaces.destination h3 { color: #2ee58c; }
+#zoneEspaces.destination .carreau:not(.actif) { border-color: #2ee58c; border-style: dashed; }
+html.clair #barreSelection { background: #dcf5e8; }
+html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 #vueTableau, #planRayon, #plan {
   width: 100%; display: block; background: #0b0f14; border-radius: 12px; margin-bottom: 8px;
 }
@@ -402,12 +437,18 @@ html.clair .tailleMagasin { color: #5b6878; }
   <div id="zoneRayons">
     <div class="enteteEspace">
       <input id="nomEspace" aria-label="Nom de l'espace" enterkeyhint="done">
+      <button id="btnOrganiser" aria-label="Choisir des rayons pour les ranger dans un autre espace">☑ Organiser</button>
       <button id="supprEspace" aria-label="Supprimer cet espace vide">🗑</button>
+    </div>
+    <div id="barreSelection" hidden>
+      <span id="texteSelection">0 rayon choisi</span>
+      <button id="btnToutChoisir">Tout</button>
+      <button id="btnFiniChoisir" aria-label="Quitter la sélection">✕</button>
     </div>
     <div id="grilleRayons" class="grille"></div>
   </div>
   <div id="zoneEspaces">
-    <h3>Espaces du magasin</h3>
+    <h3 id="titreEspaces">Espaces du magasin</h3>
     <div id="carteEspaces" class="carte"></div>
     <button id="btnMagasin" aria-label="Ouvrir le schéma du magasin">
       <svg id="miniMagasin"></svg>
@@ -457,7 +498,10 @@ html.clair .tailleMagasin { color: #5b6878; }
 </div>
 <p class="aide">Touchez une ligne pour la choisir · appui long sur un point pour le déplacer</p>
   <svg id="vueTableau"></svg>
-  <ul id="liste"></ul>
+  <details id="blocListe">
+    <summary id="resumeListe">🏷 Étiquettes</summary>
+    <ul id="liste"></ul>
+  </details>
 <div class="zoneDanger">
   <button id="btnSupprTableau">🗑 Supprimer ce tableau</button>
   <button id="btnSupprRayon">🗑 Supprimer ce rayon</button>
@@ -1358,14 +1402,19 @@ function ranger() {
   donnees.lignes[r + '-' + t] = Math.max(nbLignes(r, t), suivi.ligneDepart + lignes.length - 1);
 }
 // Bandeau en bas de l'écran pendant 4 s, avec « Annuler » si une étiquette vient d'être ajoutée
+// (ou si une fonction d'annulation est donnée à la place de l'étiquette)
 function toast(texte, genre, article) {
   $('toastTexte').textContent = texte;
   $('toast').className = genre || '';
   $('toastAnnuler').hidden = !article;
   $('toastAnnuler').onclick = () => {
+    $('toast').hidden = true;
+    if (typeof article === 'function') {
+      article();
+      return;
+    }
     donnees.articles = donnees.articles.filter(x => x !== article);
     if (article.pos) rejets.push({ x: article.pos.x, y: article.pos.y, jusqua: Infinity });
-    $('toast').hidden = true;
     ranger();
     sauver();
     afficher();
@@ -1464,6 +1513,8 @@ function afficher() {
 
   const ligne = etiquettesDe(r, t, donnees.ligne);
   $('liste').textContent = '';
+  // La liste est rangée derrière un bouton : on l'ouvre seulement quand on en a besoin
+  $('resumeListe').textContent = `🏷 Étiquettes · ligne ${donnees.ligne} (${ligne.length})`;
   if (!ligne.length) {
     $('liste').innerHTML = `<li class="vide">Ligne ${donnees.ligne} vide : scannez ses étiquettes de gauche à droite</li>`;
     return;
@@ -1997,17 +2048,26 @@ function afficherAccueil() {
   $('etatCloud').textContent = !donnees.cloud ? 'Pas encore de compte'
     : donnees.cloud.derniere ? `Dernière sauvegarde : ${dateCourte(donnees.cloud.derniere)}` : 'Compte créé, rien de sauvegardé';
 }
-// Mode édition : rayons de l'espace choisi en haut, carte des espaces et schéma du magasin en bas
+// Mode édition : rayons de l'espace choisi en haut, carte des espaces et schéma du magasin en bas.
+// Mode « Organiser » : on coche des rayons puis on touche l'espace où les ranger.
 function afficherPlan() {
-  const e = espaceCourant(), grille = $('grilleRayons');
+  const e = espaceCourant(), grille = $('grilleRayons'), sel = organiser.actif;
   if (document.activeElement !== $('nomEspace')) $('nomEspace').value = nomEspace(e);
   $('supprEspace').disabled = donnees.espaces.length < 2;
+  $('btnOrganiser').hidden = sel;
+  $('barreSelection').hidden = !sel;
+  grille.classList.toggle('selection', sel);
+  $('zoneEspaces').classList.toggle('destination', sel);
+  const nb = organiser.choix.size;
+  $('texteSelection').textContent = `${nb} rayon${nb > 1 ? 's' : ''} choisi${nb > 1 ? 's' : ''}`;
+  $('titreEspaces').textContent = !sel ? 'Espaces du magasin'
+    : nb ? '➜ Touchez l’espace où les ranger' : 'Cochez les rayons à ranger';
   grille.textContent = '';
   e.rayons.forEach(r => {
     const etiquettes = donnees.articles.filter(a => a.rayon === r);
     const doutes = etiquettes.filter(a => a.averifier).length;
     const tuile = document.createElement('button');
-    tuile.className = 'tuile';
+    tuile.className = 'tuile' + (organiser.choix.has(r) ? ' choisie' : '');
     const nom = document.createElement('b');
     nom.textContent = nomRayon(r);
     const info = document.createElement('small');
@@ -2020,7 +2080,29 @@ function afficherPlan() {
       alerte.textContent = `⚠ ${doutes} à vérifier`;
       tuile.append(alerte);
     }
-    tuile.onclick = () => ouvrirRayon(r);
+    tuile.onclick = () => {
+      if (organiser.appuiLong.r === r && Date.now() - organiser.appuiLong.t < 1000) return; // clic qui suit l'appui long
+      if (!organiser.actif) return ouvrirRayon(r);
+      organiser.choix.has(r) ? organiser.choix.delete(r) : organiser.choix.add(r);
+      afficherPlan();
+    };
+    // Appui long sur un rayon : passe en mode « Organiser » avec ce rayon coché
+    let minuteur = null, depart = null;
+    tuile.onpointerdown = ev => {
+      depart = [ev.clientX, ev.clientY];
+      minuteur = setTimeout(() => {
+        organiser.actif = true;
+        organiser.choix.add(r);
+        organiser.appuiLong = { r, t: Date.now() };
+        if (navigator.vibrate) navigator.vibrate(30);
+        afficherPlan();
+      }, 500);
+    };
+    tuile.onpointermove = ev => {
+      if (depart && Math.hypot(ev.clientX - depart[0], ev.clientY - depart[1]) > 10) clearTimeout(minuteur);
+    };
+    tuile.onpointerup = tuile.onpointercancel = tuile.onpointerleave = () => clearTimeout(minuteur);
+    tuile.oncontextmenu = ev => ev.preventDefault();
     grille.append(tuile);
   });
   const ajout = document.createElement('button');
@@ -2031,11 +2113,12 @@ function afficherPlan() {
   remplirCarte($('carteEspaces'), {
     actif: e.id,
     clic: x => {
+      if (organiser.actif) return rangerRayons(x);
       donnees.espace = x.id;
       sauver();
       afficherPlan();
     },
-    ajout: ajouterEspace
+    ajout: () => organiser.actif ? rangerRayons(null) : ajouterEspace()
   });
   // Miniature du schéma du magasin
   const places = Object.keys(donnees.plan.rayons).length;
@@ -2363,28 +2446,36 @@ function dessinerMagasin(svg, options = {}) {
     const g = svgEl(svg, 'g', { 'data-rayon': r });
     cases.forEach(([x, y], i) => {
       const estCible = vise && options.cible.tableau === i + 1;
-      const carreau = svgEl(g, 'rect', {
-        x: x * C + 1, y: y * C + 1, width: C - 2, height: C - 2, rx: 2,
-        fill: estCible ? '#ffd166' : couleur,
-        'fill-opacity': estCible ? 1 : vise ? .8 : options.cible ? .22 : .5,
-        stroke: choisi ? '#ffd166' : couleur, 'stroke-width': choisi ? 2 : .6
+      const teinte = estCible ? '#ffd166' : couleur;
+      const fort = estCible ? 1 : vise ? .9 : options.cible ? .25 : .75;
+      // Arrière : le carreau entier, translucide et discret (c'est lui qu'on touche pour déplacer)
+      svgEl(g, 'rect', {
+        x: x * C + 1, y: y * C + 1, width: C - 2, height: C - 2, rx: 2, fill: teinte, 'fill-opacity': fort * .16,
+        stroke: choisi ? '#ffd166' : teinte, 'stroke-opacity': choisi ? 1 : .35, 'stroke-width': choisi ? 2 : .5,
+        'stroke-dasharray': choisi ? 'none' : '2 1.5'
+      });
+      // Avant (côté des étiquettes) : demi-carreau plein, bien visible
+      const avant = svgEl(g, 'rect', {
+        x: x * C + 1 + (fx > 0 ? C / 2 - 1 : 0), y: y * C + 1 + (fy > 0 ? C / 2 - 1 : 0),
+        width: fx ? C / 2 - 1 : C - 2, height: fy ? C / 2 - 1 : C - 2, rx: 2,
+        fill: teinte, 'fill-opacity': fort, 'pointer-events': 'none'
       });
       if (estCible) {
-        svgEl(carreau, 'animate', { attributeName: 'fill-opacity', values: '1;.3;1', dur: '1s', repeatCount: 'indefinite' });
+        svgEl(avant, 'animate', { attributeName: 'fill-opacity', values: '1;.3;1', dur: '1s', repeatCount: 'indefinite' });
       }
-      // Face avant (côté des étiquettes) : trait épais
+      // Bord avant : trait épais
       const ax = x * C + C / 2 + fx * (C / 2 - 2), ay = y * C + C / 2 + fy * (C / 2 - 2);
       svgEl(g, 'line', {
         x1: ax - dx * (C / 2 - 2), y1: ay - dy * (C / 2 - 2), x2: ax + dx * (C / 2 - 2), y2: ay + dy * (C / 2 - 2),
-        stroke: estCible ? '#ffd166' : couleur, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'pointer-events': 'none'
+        stroke: teinte, 'stroke-width': 3, 'stroke-linecap': 'round', 'pointer-events': 'none'
       });
     });
-    // Flèche dans T1 : sens T1 → dernier tableau
-    const [x1, y1] = cases[0], cx = x1 * C + C / 2, cy = y1 * C + C / 2;
+    // Flèche dans la face avant de T1 : sens T1 → dernier tableau
+    const [x1, y1] = cases[0], cx = x1 * C + C / 2 + fx * C / 4, cy = y1 * C + C / 2 + fy * C / 4;
     svgEl(g, 'polygon', {
-      points: [[cx + dx * 5, cy + dy * 5], [cx - dx * 3 + dy * 4, cy - dy * 3 - dx * 4], [cx - dx * 3 - dy * 4, cy - dy * 3 + dx * 4]]
+      points: [[cx + dx * 4, cy + dy * 4], [cx - dx * 2 + dy * 3, cy - dy * 2 - dx * 3], [cx - dx * 2 - dy * 3, cy - dy * 2 + dx * 3]]
         .map(p => p.join(',')).join(' '),
-      fill: '#0b0f14', 'fill-opacity': .75, 'pointer-events': 'none'
+      fill: '#0b0f14', 'fill-opacity': .7, 'pointer-events': 'none'
     });
     // Nom du rayon, au centre
     const xs = cases.map(c => c[0]), ys = cases.map(c => c[1]);
@@ -2453,11 +2544,20 @@ function afficherOutilsMagasin() {
   const autres = creer('div', '', 'puces', creer('div', '', 'groupeEspace', outils));
   const entree = creer('button', `${plan.entree ? '✓' : '＋'} 🚪 Entrée`, 'puceRayon', autres);
   entree.onclick = () => plan.entree ? choisirObjet('entree') : poserObjet('entree');
+  // Taille du magasin : deux croix (agrandir / réduire), chaque flèche ajoute ou retire une rangée de ce côté
   const taille = creer('div', '', 'tailleMagasin', outils);
-  [['l', 'Largeur'], ['h', 'Profondeur']].forEach(([cle, libelle]) => {
-    creer('span', `${libelle} ${plan[cle]} m`, '', taille);
-    creer('button', '−', '', taille).onclick = () => changerTailleMagasin(cle, -1);
-    creer('button', '+', '', taille).onclick = () => changerTailleMagasin(cle, 1);
+  creer('b', `Magasin ${plan.l} × ${plan.h} m`, 'dimMagasin', taille);
+  [['＋', 1, 'Agrandir'], ['−', -1, 'Réduire']].forEach(([signe, pas, libelle]) => {
+    const bloc = creer('div', '', 'blocCroix', taille);
+    creer('small', libelle, '', bloc);
+    const croix = creer('div', '', 'croix', bloc);
+    creer('span', signe, 'centreCroix', croix);
+    [['haut', '▲', 'en haut'], ['gauche', '◀', 'à gauche'], ['droite', '▶', 'à droite'], ['bas', '▼', 'en bas']]
+      .forEach(([cote, fleche, ou]) => {
+        const b = creer('button', fleche, 'c-' + cote, croix);
+        b.setAttribute('aria-label', `${pas > 0 ? 'Ajouter' : 'Retirer'} une rangée ${ou}`);
+        b.onclick = () => redimensionner(cote, pas);
+      });
   });
 }
 // Recentre la vue de l'éditeur sur un carreau
@@ -2510,15 +2610,29 @@ function retirerDuSchema() {
   sauver();
   afficherMagasin();
 }
-// Agrandir / réduire le magasin (on ne peut pas réduire sous les objets déjà placés)
-function changerTailleMagasin(cle, pas) {
-  const plan = donnees.plan, ancien = plan[cle];
-  plan[cle] = Math.min(200, Math.max(5, ancien + pas));
-  const horsGrille = Object.entries(plan.rayons).some(([id, p]) => !positionValide(Number(id), p))
+// Ajoute (pas = 1) ou retire (pas = -1) une rangée de carreaux d'un côté du magasin.
+// En haut / à gauche, tout le contenu glisse d'un carreau pour rester à sa place.
+// On ne peut retirer une rangée que si elle est vide.
+function redimensionner(cote, pas) {
+  const plan = donnees.plan, horizontal = cote === 'gauche' || cote === 'droite';
+  const cle = horizontal ? 'l' : 'h', axe = horizontal ? 'x' : 'y';
+  if (plan[cle] + pas < 5 || plan[cle] + pas > 200) {
+    toast(pas < 0 ? 'Le magasin fait déjà le minimum (5 m)' : 'Taille maximale atteinte', 'info');
+    return;
+  }
+  const sauvegarde = JSON.stringify(plan), vue = { ...editeur.vue };
+  plan[cle] += pas;
+  if (cote === 'gauche' || cote === 'haut') {
+    Object.values(plan.rayons).forEach(p => p[axe] += pas);
+    if (plan.entree) plan.entree[axe] += pas;
+    editeur.vue[axe] += pas * CASE;
+  }
+  const occupee = Object.entries(plan.rayons).some(([id, p]) => espaceDe(Number(id)) && !positionValide(Number(id), p))
     || plan.entree && !positionValide('entree', plan.entree);
-  if (horsGrille) {
-    plan[cle] = ancien;
-    toast('Des rayons sont placés au bord : déplacez-les d’abord', 'info');
+  if (occupee) {
+    Object.assign(plan, JSON.parse(sauvegarde));
+    editeur.vue = vue;
+    toast(`Rangée ${{ haut: 'du haut', bas: 'du bas', gauche: 'de gauche', droite: 'de droite' }[cote]} occupée : déplacez ses rayons`, 'info');
     return;
   }
   sauver();
@@ -2605,6 +2719,48 @@ function brancherEditeurMagasin() {
   };
   svg.onpointerup = fin;
   svg.onpointercancel = fin;
+}
+// Mode « Organiser » du plan : rayons cochés (de l'espace affiché) à ranger dans un autre espace
+let organiser = { actif: false, choix: new Set(), appuiLong: {} };
+function quitterOrganiser() {
+  organiser.actif = false;
+  organiser.choix.clear();
+  afficherPlan();
+}
+// Range les rayons cochés dans l'espace touché (null = nouvel espace), avec « Annuler » pendant 4 s
+function rangerRayons(destination) {
+  const source = espaceCourant();
+  const choix = source.rayons.filter(r => organiser.choix.has(r)); // garde l'ordre du rayonnage
+  if (!choix.length) {
+    toast('Cochez d’abord les rayons à ranger', 'info');
+    return;
+  }
+  if (destination && destination.id === source.id) {
+    toast('Ces rayons sont déjà dans cet espace', 'info');
+    return;
+  }
+  const avant = JSON.stringify(donnees.espaces), espaceAvant = donnees.espace;
+  if (!destination) {
+    destination = { id: Math.max(0, ...donnees.espaces.map(e => e.id)) + 1, nom: '', rayons: [] };
+    donnees.espaces.push(destination);
+  }
+  source.rayons = source.rayons.filter(r => !organiser.choix.has(r));
+  destination.rayons.push(...choix);
+  organiser.actif = false;
+  organiser.choix.clear();
+  donnees.espace = destination.id; // on suit les rayons pour voir le résultat
+  sauver();
+  afficherPlan();
+  if (!destination.nom) {
+    $('nomEspace').focus();
+    $('nomEspace').select();
+  }
+  toast(`${pluriel(choix.length, 'rayon')} rangé${choix.length > 1 ? 's' : ''} dans ${nomEspace(destination)}`, '', () => {
+    donnees.espaces = JSON.parse(avant);
+    donnees.espace = espaceAvant;
+    sauver();
+    afficherPlan();
+  });
 }
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
@@ -2851,6 +3007,17 @@ $('plAnnuler').onclick = () => {
 $('btnMagasin').onclick = () => allerA('magasin');
 $('magasinRetour').onclick = () => allerA('plan');
 brancherEditeurMagasin();
+$('btnOrganiser').onclick = () => {
+  organiser.actif = true;
+  afficherPlan();
+};
+$('btnFiniChoisir').onclick = quitterOrganiser;
+$('btnToutChoisir').onclick = () => {
+  const rayons = espaceCourant().rayons;
+  const tous = rayons.every(r => organiser.choix.has(r));
+  rayons.forEach(r => tous ? organiser.choix.delete(r) : organiser.choix.add(r));
+  afficherPlan();
+};
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
@@ -3212,7 +3379,7 @@ input,textarea,[contenteditable="true"]{
 
 <script>
 (function(){
-  var DARK = '#141214';
+  var DARK = '#0b1119';
   var LIGHT = '#ffffff';
   var mq = window.matchMedia('(prefers-color-scheme: dark)');
   function apply(){
