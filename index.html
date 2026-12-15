@@ -293,6 +293,9 @@ html.clair #placement { background: #f4f6f9; }
 html.clair .fente { border-color: #1f9d63; color: #0f8a57; }
 html.clair .repere { color: #5b6878; }
 html.clair .puce.actif { background: #1f9d63; color: #fff; }
+#fErreur { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #4a1f1f; color: #ffb3b3; font-size: 14px; }
+#fErreur:empty { display: none; }
+html.clair #fErreur { background: #fde4e4; color: #b3261e; }
 #vueTableau, #planRayon, #plan {
   width: 100%; display: block; background: #0b0f14; border-radius: 12px; margin-bottom: 8px;
 }
@@ -433,6 +436,7 @@ html.clair .puce.actif { background: #1f9d63; color: #fff; }
   <label>Prix au L / kg<input id="fUnitaire"></label>
   <label>Code-barres<input id="fEan" inputmode="numeric"></label>
   <label>Code rayon<input id="fCode"></label>
+<p id="fErreur"></p>
   <div class="actions">
     <button id="fSupprimer" class="danger">Supprimer</button>
     <button id="fValider" class="principal">Enregistrer</button>
@@ -541,6 +545,12 @@ function completer() {
     a.tableau = a.tableau || 1;
     a.ligne = a.ligne || 1;
     delete a.photo;
+    // Anciennes lectures non corrigées : marque débarrassée des débris de lecture,
+    // unité du prix unitaire alignée sur le format (g / kg → €/kg ; ml / cl / L → €/L)
+    if (!a.corrige) {
+      a.marque = nettoyerTexte(a.marque || '');
+      if (a.unitaire && a.format) a.unitaire = a.unitaire.replace(/€\/(L|kg)$/, /g$/.test(a.format) ? '€/kg' : '€/L');
+    }
   });
 }
 
@@ -588,25 +598,6 @@ function cleValide(code) {
 function lireEan(texte) {
   const chiffres = texte.replace(/\D/g, '');
   if (cleValide(chiffres)) return chiffres;
-  // Premier chiffre non lu : la clé de contrôle permet de le retrouver
-  if (chiffres.length === 12) {
-    for (let d = 0; d <= 9; d++) {
-      if (cleValide(d + chiffres)) return d + chiffres;
-    }
-  }
-  // Un chiffre mal lu (8 pris pour 6, etc.) : on essaie les chiffres qui se ressemblent,
-  // et on garde la correction seulement si elle est la seule possible
-  const SOSIES = { 0: '868', 1: '74', 3: '8', 4: '1', 5: '6', 6: '85', 7: '1', 8: '6309', 9: '8' };
-  if (chiffres.length === 13) {
-    const possibles = new Set();
-    for (let i = 0; i < 13; i++) {
-      for (const d of SOSIES[chiffres[i]] || '') {
-        const essai = chiffres.slice(0, i) + d + chiffres.slice(i + 1);
-        if (cleValide(essai)) possibles.add(essai);
-      }
-    }
-    if (possibles.size === 1) return [...possibles][0];
-  }
   return '';
 }
 
@@ -654,13 +645,19 @@ const ZONES = {
   euros:    [.45, .37, .81, .86, 80],
   centimes: [.80, .63, 1, .87, 60]
 };
+// Caractères possibles dans le nom et la marque d'une étiquette (majuscules, chiffres, ponctuation simple)
+const TEXTE_ETIQUETTE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ0123456789 &\'./%+,()-';
 const LISTES = {
+  nom: TEXTE_ETIQUETTE,
+  marque: TEXTE_ETIQUETTE,
   unitaire: '0123456789.,€/Lkg ',
   ean: '0123456789 ',
   code: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',
   euros: '0123456789',
   centimes: '0123456789'
 };
+// Confiance minimale de lecture (0 à 100) : en dessous, le nom ou la marque restent vides
+const SEUILS = { nom: 50, marque: 55 };
 
 // Attend de vraies images (pas noires) de la caméra, 3 s maximum
 async function imagesVisibles(v) {
@@ -1034,6 +1031,8 @@ async function lireZone(ecran, nom, taille) {
     tessedit_char_whitelist: LISTES[nom] || ''
   });
   const { data } = await lecteur.recognize(image);
+  // Lecture trop incertaine du nom ou de la marque : on préfère laisser vide qu'inventer
+  if (SEUILS[nom] && data.confidence < SEUILS[nom]) return '';
   return data.text.trim();
 }
 
@@ -1139,11 +1138,13 @@ function capterEcran(photo, coins, ox, oy, T, fiable, forcer) {
 }
 // Lit tous les attributs d'une étiquette redressée
 async function lireTexte(ecran) {
-  // Plusieurs tailles de lecture : on garde la première dont la clé est valide
+  // Code-barres : lu à plusieurs tailles ; une 2e lecture doit confirmer la 1re
+  const tailles = [50, 40, 60, 34];
   let ean = '';
-  for (const taille of [50, 40, 60, 34]) {
-    ean = lireEan(await lireZone(ecran, 'ean', taille));
-    if (ean) break;
+  while (tailles.length && !ean) ean = lireEan(await lireZone(ecran, 'ean', tailles.shift()));
+  if (ean && tailles.length) {
+    const controle = lireEan(await lireZone(ecran, 'ean', tailles[0]));
+    if (controle && controle !== ean) ean = ''; // deux codes différents : on ne garde aucun des deux
   }
   const t = {};
   for (const nom of Object.keys(ZONES)) {
@@ -1156,17 +1157,64 @@ async function lireTexte(ecran) {
       t[nom] = await lireZone(ecran, nom, Math.round(ZONES[nom][4] * k));
     }
   }
+  const format = lireFormat(t.format);
+  let unitaire = lireUnitaire(t.unitaire);
+  // L'unité du prix unitaire suit le format : g / kg → €/kg ; ml / cl / L → €/L
+  if (unitaire && format) unitaire = unitaire.replace(/€\/(L|kg)$/, /g$/.test(format) ? '€/kg' : '€/L');
   const repere = t.code.match(/([A-Z]{2,6}) *-? *(\d{2,4})/);
   const euros = t.euros.replace(/\D/g, ''), centimes = t.centimes.replace(/\D/g, '');
   return {
-    nom: t.nom.replace(/^[^0-9A-ZÀ-Ü]+|[^0-9A-ZÀ-Ü%)]+$/gi, ''),
-    marque: t.marque.replace(/^[^0-9A-ZÀ-Ü]+|[^0-9A-ZÀ-Ü]+$/gi, ''),
-    format: lireFormat(t.format),
-    unitaire: lireUnitaire(t.unitaire),
+    nom: nettoyerTexte(t.nom),
+    marque: nettoyerTexte(t.marque),
+    format,
+    unitaire,
     prixLu: euros && centimes.length === 2 ? `${Number(euros)}.${centimes}` : '',
     ean,
     code: repere ? repere[1] + '-' + repere[2] : ''
   };
+}
+// Nettoie un nom ou une marque lus : on garde les mots faits de majuscules, chiffres et ponctuation
+// d'étiquette ; les débris sont retirés ; s'il reste moins de 2 lettres, le champ reste vide
+function nettoyerTexte(texte) {
+  const mots = texte.replace(/\|/g, 'I').split(/\s+/)
+    .filter(m => /[A-ZÀ-Ü0-9]/.test(m) && /^[A-ZÀ-Ü0-9&'.\/%+,()-]+$/.test(m));
+  const propre = mots.join(' ').replace(/^[^A-ZÀ-Ü0-9]+|[^A-ZÀ-Ü0-9%)]+$/g, '');
+  return (propre.match(/[A-ZÀ-Ü]/g) || []).length >= 2 ? propre : '';
+}
+// Ressemblance entre deux textes, de 0 (rien en commun) à 1 (identiques), par paires de lettres
+function ressemblance(x, y) {
+  const paires = s => {
+    const liste = [];
+    for (let i = 0; i < s.length - 1; i++) liste.push(s.slice(i, i + 2));
+    return liste;
+  };
+  const a = paires((x || '').toUpperCase()), b = paires((y || '').toUpperCase());
+  if (!a.length || !b.length) return 0;
+  let communes = 0;
+  a.forEach(p => {
+    const i = b.indexOf(p);
+    if (i >= 0) {
+      communes++;
+      b.splice(i, 1);
+    }
+  });
+  return 2 * communes / (a.length + paires((y || '').toUpperCase()).length);
+}
+// Nombre de chiffres différents entre deux codes-barres de 13 chiffres
+function distanceEan(x, y) {
+  if (!x || !y || x.length !== 13 || y.length !== 13) return 99;
+  return [...x].filter((c, i) => c !== y[i]).length;
+}
+// Étiquette déjà enregistrée ? Même code-barres ; ou, dans le même tableau, même prix lu
+// et un nom très proche (ou un nom proche avec un code-barres presque identique : mauvaise lecture)
+function memeEtiquette(a, lecture) {
+  return donnees.articles.find(x => {
+    if (x === a || x.enLecture) return false;
+    if (lecture.ean && x.ean === lecture.ean) return true;
+    if (x.rayon !== a.rayon || x.tableau !== a.tableau || !lecture.prixLu || x.prixLu !== lecture.prixLu) return false;
+    const proche = ressemblance(x.nom, lecture.nom);
+    return proche >= .5 || distanceEan(x.ean, lecture.ean) <= 2 && proche >= .3;
+  });
 }
 // Lit les étiquettes captées une par une, pendant que l'utilisateur continue de scanner
 async function traiterFile() {
@@ -1200,19 +1248,19 @@ function resoudre(prise, lecture) {
     return finir();
   }
 
-  // Doublon : même code-barres, ou (dans la session) même nom et même prix lus
-  const meme = donnees.articles.find(x => x !== a && !x.enLecture && (lecture.ean && x.ean === lecture.ean
-    || x.session === suivi.session && lecture.nom && x.nom === lecture.nom && x.prixLu === lecture.prixLu));
+  // Doublon (même code-barres, ou même étiquette mal relue) : on garde la première
+  const meme = memeEtiquette(a, lecture);
   if (meme) {
     retirer();
-    if (meme.session === suivi.session && meme.pos) {
+    const memeCode = lecture.ean && meme.ean === lecture.ean;
+    if (memeCode && meme.session === suivi.session && meme.pos) {
       // Même étiquette revue : on recale le suivi sur sa position connue
       const d = [0, 1].map(i => prise.vu[i] - (i ? meme.pos.y : meme.pos.x) - prise.T[i]);
       suivi.T = [suivi.T[0] + d[0], suivi.T[1] + d[1]];
       suivi.Tref = [suivi.Tref[0] + d[0], suivi.Tref[1] + d[1]];
       if (suivi.perdu) Object.assign(suivi, { perdu: false, mauvais: 0, ref: null });
       toast(`↺ Recalé sur ${meme.nom || 'l’étiquette'}`, 'info');
-    } else if (meme.session !== suivi.session) {
+    } else if (memeCode && meme.session !== suivi.session) {
       bip(SON.inconnu);
       toast(`Déjà enregistrée : ${nomRayon(meme.rayon)} · T${meme.tableau} · L${meme.ligne}`, 'info');
     }
@@ -1422,12 +1470,50 @@ function ouvrirFiche(article) {
   $('fPhoto').hidden = !article.photo;
   if (article.photo) $('fPhoto').src = article.photo;
   CHAMPS.forEach(c => champ(c).value = article[c]);
+  $('fErreur').textContent = '';
   $('fSupprimer').textContent = 'Supprimer';
   $('fiche').hidden = false;
 }
 
+// Enregistrer la fiche : chaque champ est vérifié et remis en forme ; rien d'improbable n'est gardé
 $('fValider').onclick = () => {
-  CHAMPS.forEach(c => enCours[c] = champ(c).value.trim());
+  const valeur = c => champ(c).value.trim();
+  const erreurs = [];
+  const nom = valeur('nom').toUpperCase(), marque = valeur('marque').toUpperCase();
+  if (!nom) erreurs.push('Le nom du produit est obligatoire');
+
+  const format = valeur('format') ? lireFormat(valeur('format')) : '';
+  if (valeur('format') && !format) erreurs.push('Format : par exemple 1 L, 500 g ou 6x25 cl');
+
+  const prix = valeur('prix').replace(',', '.').replace(/\s*€$/, '');
+  if (prix && !/^\d{1,4}(\.\d{1,2})?$/.test(prix)) erreurs.push('Prix : un nombre, par exemple 2,49');
+
+  // Prix au L / kg : « 8,89 » ou « 8.89 €/kg » ; sans unité, elle est déduite du format
+  let unitaire = '';
+  if (valeur('unitaire')) {
+    const m = valeur('unitaire').replace(',', '.').match(/^(\d{1,4}(?:\.\d{1,2})?)\s*(?:€|eur)?\s*(?:\/\s*(l|kg))?$/i);
+    if (!m) erreurs.push('Prix au L / kg : un nombre, par exemple 8,89');
+    else {
+      const unite = m[2] ? (m[2].toLowerCase() === 'kg' ? 'kg' : 'L') : /g$/.test(format) ? 'kg' : 'L';
+      unitaire = `${Number(m[1]).toFixed(2)} €/${unite}`;
+    }
+  }
+
+  const ean = valeur('ean').replace(/\s/g, '');
+  if (ean && !cleValide(ean)) erreurs.push('Code-barres : 13 chiffres avec une clé valide');
+
+  const code = valeur('code').toUpperCase().replace(/\s/g, '');
+  if (code && !/^[A-Z]{2,6}-?\d{2,4}$/.test(code)) erreurs.push('Code rayon : par exemple JUS-031');
+
+  if (erreurs.length) {
+    $('fErreur').textContent = erreurs.join(' · ');
+    return;
+  }
+  Object.assign(enCours, {
+    nom, marque, format, unitaire, ean, code,
+    prix: prix ? Number(prix).toFixed(2) : '',
+    prixLu: prix ? Number(prix).toFixed(2) : ''
+  });
   enCours.corrige = enCours.sur = true;
   enCours.averifier = false;
   delete enCours.nouveau;
@@ -2059,7 +2145,7 @@ async function scanUnique(photo, ecrans) {
     $('etat').textContent = 'Illisible : rapprochez-vous et tenez immobile';
     return;
   }
-  const deja = lecture.ean && donnees.articles.find(a => a.ean === lecture.ean && !a.enLecture);
+  const deja = memeEtiquette({ rayon: donnees.rayon, tableau: donnees.tableau }, lecture);
   if (deja) {
     bip(SON.inconnu);
     toast(`Déjà enregistrée : ${nomRayon(deja.rayon)} · T${deja.tableau} · L${deja.ligne}`, 'info');
@@ -2456,17 +2542,46 @@ function changerRayon(pas) {
   ouvrirRayon(e.rayons[Math.min(i, e.rayons.length - 1)]);
 }
 
+// Export CSV (UTF-8, séparateur « ; », virgule décimale) : une ligne par étiquette,
+// dans l'ordre du magasin (espace, rayon, tableau, ligne, position de gauche à droite)
 function exporterCsv() {
-  const cellule = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  // Nombres sans guillemets (virgule décimale) ; textes entre guillemets, protégés contre les formules
+  const cellule = v => {
+    if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',');
+    return `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  };
   const position = a => etiquettesDe(a.rayon, a.tableau, a.ligne).indexOf(a) + 1;
-  const lignes = [['espace', 'rayon', 'tableau', 'ligne', 'position', ...CHAMPS],
-    ...donnees.articles.map(a => [nomEspace(espaceDe(a.rayon)), nomRayon(a.rayon), a.tableau, a.ligne,
-      position(a), ...CHAMPS.map(c => a[c])])];
-  const contenu = '﻿' + lignes.map(l => l.map(cellule).join(';')).join('\r\n');
+  const nombre = texte => {
+    const n = parseFloat(String(texte || '').replace(',', '.'));
+    return isFinite(n) ? n : '';
+  };
+  const lignes = [[
+    'Espace', 'Rayon', 'Tableau', 'Ligne', 'Position', 'Produit', 'Marque', 'Format',
+    'Prix (EUR)', 'Prix unitaire (EUR)', 'Unité', 'Code-barres', 'Code rayon', 'Statut'
+  ]];
+  donnees.espaces.forEach(e => e.rayons.forEach(r => {
+    for (let t = 1; t <= nbTableaux(r); t++) {
+      const derniere = Math.max(nbLignes(r, t), ...donnees.articles
+        .filter(a => a.rayon === r && a.tableau === t).map(a => a.ligne));
+      for (let l = 1; l <= derniere; l++) {
+        etiquettesDe(r, t, l).filter(a => !a.enLecture && !a.nouveau).forEach(a => {
+          const u = (a.unitaire || '').match(/^([\d.]+) €\/(L|kg)$/);
+          lignes.push([
+            nomEspace(e), nomRayon(r), t, l, position(a), a.nom, a.marque, a.format,
+            nombre(a.prix), u ? nombre(u[1]) : '', u ? u[2] : '', a.ean, a.code,
+            a.averifier || !a.sur ? 'À vérifier' : 'Vérifié'
+          ]);
+        });
+      }
+    }
+  }));
+  // Le BOM (\uFEFF) indique l'UTF-8 à Excel et Google Sheets (accents corrects)
+  const contenu = '\uFEFF' + lignes.map(l => l.map(cellule).join(';')).join('\r\n');
   const lien = document.createElement('a');
-  lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/csv' }));
-  lien.download = 'etika.csv';
+  lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/csv;charset=utf-8' }));
+  lien.download = `etika-${new Date().toISOString().slice(0, 10)}.csv`;
   lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 2000);
 }
 
 $('btnCamera').onclick = basculerCamera;
