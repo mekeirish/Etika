@@ -404,6 +404,137 @@ body.scan #btnQr { display: none; }
 .carteQr .actions { display: flex; gap: 8px; margin-bottom: 8px; }
 .carteQr .lien { display: block; width: 100%; }
 html.clair .carteQr { background: #fff; }
+.cheminPlan { stroke: #2ee58c; }
+.iciPlan { fill: #2ee58c; }
+.nomPlan.texteIci { fill: #2ee58c; }
+html.clair .cheminPlan { stroke: #0f8a57; }
+html.clair .iciPlan, html.clair .nomPlan.texteIci { fill: #0f8a57; }
+#rechercheTrouver { display: none; position: relative; margin: 0 10px 8px; }
+body[data-vue="trouver"] #rechercheTrouver { display: block; }
+#champRecherche {
+  width: 100%; padding: 13px 14px; border: 1px solid #273241; border-radius: 12px;
+  background: #1a222d; color: #fff; font-size: 16px;
+}
+#champRecherche:focus { outline: none; border-color: #2ee58c; }
+#suggestions {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 4; max-height: 55vh; overflow-y: auto;
+  padding: 4px; border: 1px solid #273241; border-radius: 12px; background: #10151c; list-style: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+#suggestions[hidden] { display: none; }
+#suggestions button {
+  display: block; width: 100%; padding: 10px; border-radius: 10px; background: none; text-align: left;
+}
+#suggestions button:active { background: #1a222d; }
+#suggestions b { display: block; font-size: 15px; }
+#suggestions small { display: block; color: #93a1b3; font-size: 12px; font-weight: 400; }
+#suggestions .vide { padding: 12px; color: #93a1b3; font-size: 14px; }
+#btnRescanner {
+  display: none; position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 3;
+  padding: 16px; border-radius: 16px; font-size: 17px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+body[data-vue="trouver"].aResultat #btnRescanner { display: block; }
+body[data-vue="trouver"].aResultat #resultat { padding-bottom: 90px; }
+body[data-vue="trouver"].aResultat #toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+html.clair #champRecherche { border-color: #d5dce5; background: #fff; color: #17202b; }
+html.clair #suggestions { border-color: #d5dce5; background: #fff; box-shadow: 0 10px 30px rgba(20, 30, 45, .15); }
+html.clair #suggestions button:active { background: #e9edf2; }
+html.clair #suggestions small, html.clair #suggestions .vide { color: #5b6878; }
+#btnTheme, #btnSimulation { display: none !important; }
+header, .barreVue, body:not(.gestion) header, body:not(.gestion) .barreVue { padding-right: 10px; }
+#btnMenuRayon { min-width: 46px; font-size: 20px; font-weight: 800; }
+#btnReglages { display: block; margin: 8px auto 0; }
+body:not(.gestion) .gestionSeule { display: none !important; }
+#reglages, #menuRayon {
+  position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; background: rgba(5, 8, 12, .6);
+}
+#reglages[hidden], #menuRayon[hidden] { display: none; }
+.feuille {
+  width: 100%; max-height: 88vh; overflow-y: auto; padding: 8px 12px calc(14px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0; background: #1a222d; animation: monterFeuille .2s ease-out;
+}
+@keyframes monterFeuille { from { transform: translateY(40px); opacity: 0; } }
+.poignee { width: 40px; height: 4px; margin: 2px auto 10px; border-radius: 2px; background: #4b5869; }
+.feuille h2 { margin: 0 4px 10px; font-size: 17px; }
+.ligneReglage {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 6px; padding: 12px;
+  border-radius: 12px; background: #10151c; color: inherit; font-size: 15px; text-align: left;
+}
+.ligneReglage > span { width: 28px; font-size: 20px; text-align: center; }
+.ligneReglage > div { flex: 1; min-width: 0; }
+.ligneReglage b { display: block; }
+.ligneReglage small { display: block; color: #93a1b3; font-size: 12px; font-weight: 400; }
+.ligneReglage input {
+  width: 100%; margin-top: 6px; padding: 9px 10px; border: 1px solid #273241; border-radius: 10px;
+  background: #1a222d; color: #fff; font-size: 15px;
+}
+.ligneReglage input:focus { outline: none; border-color: #2ee58c; }
+.feuille .zoneDanger { margin: 12px 0 6px; }
+.feuille .lien { display: block; width: 100%; padding: 12px; }
+html.clair .feuille { background: #f4f6f9; }
+html.clair .ligneReglage { background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 45, .08); }
+html.clair .ligneReglage small { color: #5b6878; }
+html.clair .ligneReglage input { border-color: #d5dce5; background: #f4f6f9; color: #17202b; }
+html.clair .poignee { background: #c4cdd8; }
+#etatEnLigne { display: block; margin: 4px auto 0; padding: 4px 10px; color: #2ee58c; font-size: 13px; }
+#etatEnLigne.nonPublie { color: #ffb347; }
+#btnAVerifier {
+  display: block; width: 100%; margin-bottom: 10px; padding: 11px; border: 1px solid #ffb347; border-radius: 12px;
+  background: #4a3414; color: #ffd8a1; font-weight: 700;
+}
+#btnAVerifier[hidden] { display: none; }
+#listeAVerifier { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; background: rgba(5, 8, 12, .6); }
+#listeAVerifier[hidden] { display: none; }
+#listeAVerifier h3 { margin: 12px 4px 6px; color: #93a1b3; font-size: 13px; }
+#conflit { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5, 8, 12, .8); }
+#conflit[hidden] { display: none; }
+#conflit .actions { flex-direction: column; }
+#planMagasin { cursor: zoom-in; }
+#aidePlanMagasin { margin: -4px 0 8px; text-align: center; }
+#pleinEcranPlan { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; background: #05080c; }
+#pleinEcranPlan[hidden] { display: none; }
+#grandPlan { flex: 1; min-height: 0; width: 100%; touch-action: none; }
+#pleinEcranPlan .aide { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); text-align: center; }
+#impressionQr { display: none; }
+@media print {
+  @page { margin: 10mm; }
+  body > *:not(#impressionQr), body::before { display: none !important; }
+  body { background: #fff !important; }
+  #impressionQr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  #impressionQr img { width: 100%; break-inside: avoid; border: 1px dashed #bbb; }
+}
+html.clair #btnAVerifier { background: #fff3e0; color: #8a5300; }
+html.clair #etatEnLigne { color: #0f8a57; }
+html.clair #etatEnLigne.nonPublie { color: #b26a00; }
+html.clair #pleinEcranPlan { background: #dfe5ec; }
+#guide { margin: 14px 0 4px; padding: 12px; border: 1px solid #273241; border-radius: 16px; background: #10151c; }
+#guide[hidden] { display: none; }
+.teteGuide { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.teteGuide b { flex: 1; font-size: 15px; }
+.teteGuide span { color: #93a1b3; font-size: 13px; }
+.teteGuide .lien { padding: 4px 6px; font-size: 13px; }
+.barreGuide { height: 6px; margin-bottom: 8px; border-radius: 3px; background: #273241; overflow: hidden; }
+.barreGuide span { display: block; height: 100%; border-radius: 3px; background: #2ee58c; }
+.etapeGuide {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; padding: 9px 10px;
+  border-radius: 10px; background: none; font-size: 14px; font-weight: 500; text-align: left;
+}
+.etapeGuide i {
+  display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none;
+  border: 2px solid #4b5869; border-radius: 50%; font-size: 12px; font-style: normal; font-weight: 800;
+}
+.etapeGuide.faite { color: #93a1b3; text-decoration: line-through; }
+.etapeGuide.faite i { border-color: #2ee58c; background: #2ee58c; color: #062b1a; }
+.etapeGuide.prochaine { background: #12402b; color: #2ee58c; font-weight: 700; }
+.etapeGuide.prochaine i { border-color: #2ee58c; }
+/* Accueil centré quand il y a la place, qui défile sans rien couper quand le guide l'allonge */
+#accueil { justify-content: flex-start; padding-bottom: 64px; }
+#accueil > :first-child { margin-top: auto; }
+#accueil > :last-child { margin-bottom: auto; }
+html.clair #guide { border-color: #d5dce5; background: #fff; }
+html.clair .barreGuide { background: #e3e8ef; }
+html.clair .etapeGuide.prochaine { background: #dcf5e8; color: #0f8a57; }
+html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -475,29 +606,25 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   <button id="btnPrec" aria-label="Rayon précédent">◀</button>
   <input id="titre" aria-label="Nom du rayon" value="Rayon 1" enterkeyhint="done">
   <button id="btnRayonSuiv" aria-label="Rayon suivant">▶</button>
+  <button id="btnMenuRayon" aria-label="Options du rayon">⋯</button>
 </header>
 <section id="accueil">
   <div class="marque">
     <img id="logo" class="logo" src="./icon.png" alt="Etika" draggable="false">
-    <h1>Etika</h1>
-    <p class="devise">Le plan de vos étiquettes</p>
+    <h1 id="titreAccueil">Etika</h1>
+    <p id="deviseAccueil" class="devise">Le plan de vos étiquettes</p>
     <p id="resume"></p>
+    <button id="etatEnLigne" class="lien gestionSeule" hidden></button>
   </div>
   <button id="btnAllerTrouver" class="grosBouton principal">
-    <span>🔎</span><b>Trouver un article</b><small>Scannez un produit : son emplacement s'affiche</small>
+    <span>🔎</span><b>Trouver un article</b><small>Scannez ou cherchez un produit : son emplacement s'affiche</small>
   </button>
   <button id="btnAllerEdition" class="grosBouton">
     <span>✏️</span><b>Mode édition</b><small>Espaces, rayons, lignes et étiquettes</small>
   </button>
-  <button id="btnCloud" class="grosBouton">
-    <span>☁️</span><b>Sauvegarde et partage</b><small id="etatCloud">Pas encore de compte</small>
-  </button>
   <button id="btnReprendre" class="reprendre" hidden></button>
-  <button id="btnCsvAccueil" class="lien">⤓ Exporter toutes les étiquettes (CSV)</button>
-  <div class="liensGestion">
-    <button id="btnChangerCode" class="lien">🔑 Changer le code</button>
-    <button id="btnDeconnexion" class="lien">🔒 Déconnexion</button>
-  </div>
+  <div id="guide" class="gestionSeule" hidden></div>
+  <button id="btnReglages" class="lien">⚙ Réglages</button>
 </section>
 <section id="ecranPlan">
   <div class="barreVue">
@@ -510,6 +637,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
       <button id="btnOrganiser" aria-label="Choisir des rayons pour les ranger dans un autre espace">☑ Organiser</button>
       <button id="supprEspace" aria-label="Supprimer cet espace vide">🗑</button>
     </div>
+    <button id="btnAVerifier" hidden></button>
     <div id="barreSelection" hidden>
       <span id="texteSelection">0 rayon choisi</span>
       <button id="btnToutChoisir">Tout</button>
@@ -547,8 +675,15 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <button data-cas="horsSchema">🗺 Rayon hors schéma</button>
     <button data-cas="averifier">⚠ Étiquette à vérifier</button>
     <button data-cas="hasard">🎲 Au hasard</button>
+    <button data-cas="ici">🚶 Client devant un rayon</button>
+    <button data-cas="sansIci">✕ Oublier la position</button>
   </div>
 </details>
+<div id="rechercheTrouver">
+  <input id="champRecherche" type="search" placeholder="🔎 Chercher par nom, marque ou code" autocomplete="off"
+    autocapitalize="off" enterkeyhint="search" aria-label="Chercher un produit">
+  <ul id="suggestions" hidden></ul>
+</div>
 
 
 <div id="zoneCamera">
@@ -583,11 +718,6 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <summary id="resumeListe">🏷 Étiquettes</summary>
     <ul id="liste"></ul>
   </details>
-  <button id="btnQr">▦ QR code du magasin pour ce rayon</button>
-<div class="zoneDanger">
-  <button id="btnSupprTableau">🗑 Supprimer ce tableau</button>
-  <button id="btnSupprRayon">🗑 Supprimer ce rayon</button>
-</div>
 </div>
 <div id="resultat" hidden>
   <div id="infoProduit">Scannez le code-barres d'un produit</div>
@@ -595,6 +725,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   <svg id="planRayon" hidden></svg>
   <svg id="plan" hidden></svg>
 <svg id="planMagasin" hidden></svg>
+<p id="aidePlanMagasin" class="aide" hidden>🔍 Touchez le plan pour l’agrandir</p>
 </div>
 
 <div id="fiche" hidden>
@@ -679,6 +810,85 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <button id="qrFermer" class="lien">Fermer</button>
   </div>
 </div>
+<button id="btnRescanner" class="principal">📷 Scanner un autre produit</button>
+<div id="reglages" hidden>
+  <div class="feuille">
+    <div class="poignee"></div>
+    <h2>⚙ Réglages</h2>
+    <label class="ligneReglage gestionSeule">
+      <span>🏪</span>
+      <div><b>Nom du magasin</b><input id="nomMagasin" placeholder="Ex. : Supérette du Centre" enterkeyhint="done"></div>
+    </label>
+    <button id="btnCloud" class="ligneReglage gestionSeule">
+      <span>☁️</span><div><b>Sauvegarde et partage</b><small id="etatCloud">Pas encore de compte</small></div>
+    </button>
+    <button id="btnTousQr" class="ligneReglage gestionSeule">
+      <span>▦</span><div><b>Imprimer tous les QR</b><small>Une affichette par rayon, prête à imprimer</small></div>
+    </button>
+    <button id="btnCsvAccueil" class="ligneReglage gestionSeule">
+      <span>⤓</span><div><b>Exporter les étiquettes</b><small>Fichier CSV pour Excel</small></div>
+    </button>
+    <button id="reglTheme" class="ligneReglage">
+      <span id="iconeTheme">☀️</span><div><b id="texteTheme">Thème sombre</b><small id="aideTheme"></small></div>
+    </button>
+    <!-- Simulation visible aussi en consultation, pour voir l’outil comme un client (à supprimer plus tard) -->
+    <button id="reglSimulation" class="ligneReglage">
+      <span>🧪</span><div><b>Simulation</b><small id="etatSimulation">Désactivée</small></div>
+    </button>
+    <button id="btnChangerCode" class="ligneReglage gestionSeule">
+      <span>🔑</span><div><b>Changer le code gestionnaire</b></div>
+    </button>
+    <button id="btnDeconnexion" class="ligneReglage gestionSeule">
+      <span>🔒</span><div><b>Déconnexion</b><small>Retour au mode consultation</small></div>
+    </button>
+    <button id="reglFermer" class="lien">Fermer</button>
+  </div>
+</div>
+<div id="menuRayon" hidden>
+  <div class="feuille">
+    <div class="poignee"></div>
+    <h2 id="titreMenuRayon">Rayon</h2>
+    <button id="btnQr" class="ligneReglage">
+      <span>▦</span><div><b>QR code du magasin</b><small>Affichette à coller dans ce rayon</small></div>
+    </button>
+    <button id="menuRenommer" class="ligneReglage">
+      <span>✏️</span><div><b>Renommer le rayon</b></div>
+    </button>
+    <div class="zoneDanger">
+      <button id="btnSupprTableau">🗑 Supprimer ce tableau</button>
+      <button id="btnSupprRayon">🗑 Supprimer ce rayon</button>
+    </div>
+    <button id="menuFermer" class="lien">Fermer</button>
+  </div>
+</div>
+<div id="listeAVerifier" hidden>
+  <div class="feuille">
+    <div class="poignee"></div>
+    <h2 id="titreAVerifier">⚠ À vérifier</h2>
+    <div id="contenuAVerifier"></div>
+    <button id="aVerifierFermer" class="lien">Fermer</button>
+  </div>
+</div>
+<div id="conflit" hidden>
+  <div class="carteAcces">
+    <h2>⚠ Deux téléphones</h2>
+    <p id="texteConflit"></p>
+    <div class="actions">
+      <button id="conflitPrendre">⤓ Prendre la version en ligne</button>
+      <button id="conflitPublier" class="principal">☁️ Publier la mienne (remplace l’autre)</button>
+      <button id="conflitPlusTard" class="lien">Plus tard</button>
+    </div>
+  </div>
+</div>
+<div id="pleinEcranPlan" hidden>
+  <div class="barreVue">
+    <button id="pleinFermer" aria-label="Fermer le plan">✕</button>
+    <b id="titrePleinEcran">Plan du magasin</b>
+  </div>
+  <svg id="grandPlan"></svg>
+  <p class="aide">Pincez pour zoomer · glissez pour vous déplacer</p>
+</div>
+<div id="impressionQr"></div>
 <div id="choixAjout" hidden>
   <div class="carteChoix">
     <b id="caTitre">Ajouter une étiquette</b>
@@ -779,6 +989,8 @@ let gestion = false;
 try {
   gestion = localStorage.getItem('etikaGestion') === '1';
 } catch (e) {}
+// QR code collé dans un rayon : le lien contient « ici = n° du rayon » (lu avant que l'adresse soit nettoyée)
+const iciRecu = Number(new URLSearchParams(location.search).get('ici')) || null;
 
 let audio = null;
 const SON = {
@@ -1468,6 +1680,7 @@ function resoudre(prise, lecture) {
   // Doublon (même code-barres, ou même étiquette mal relue) : on garde la première
   const meme = memeEtiquette(a, lecture);
   if (meme) {
+    const index = donnees.articles.indexOf(a);
     retirer();
     const memeCode = lecture.ean && meme.ean === lecture.ean;
     if (memeCode && meme.session === suivi.session && meme.pos) {
@@ -1478,8 +1691,13 @@ function resoudre(prise, lecture) {
       if (suivi.perdu) Object.assign(suivi, { perdu: false, mauvais: 0, ref: null });
       toast(`↺ Recalé sur ${meme.nom || 'l’étiquette'}`, 'info');
     } else if (memeCode && meme.session !== suivi.session) {
-      bip(SON.inconnu);
-      toast(`Déjà enregistrée : ${nomRayon(meme.rayon)} · T${meme.tableau} · L${meme.ligne}`, 'info');
+      if (meme.rayon !== a.rayon || meme.tableau !== a.tableau) {
+        // Produit déplacé dans le magasin : on propose de mettre son étiquette ici
+        proposerDeplacement(meme, { rayon: a.rayon, tableau: a.tableau, ligne: a.ligne, pos: a.pos, session: a.session }, index);
+      } else if (!majPrixEtiquette(meme, lecture)) {
+        bip(SON.inconnu);
+        toast(`Déjà enregistrée : ${nomRayon(meme.rayon)} · T${meme.tableau} · L${meme.ligne}`, 'info');
+      }
     }
     return finir();
   }
@@ -1522,11 +1740,12 @@ function ranger() {
   donnees.lignes[r + '-' + t] = Math.max(nbLignes(r, t), suivi.ligneDepart + lignes.length - 1);
 }
 // Bandeau en bas de l'écran pendant 4 s, avec « Annuler » si une étiquette vient d'être ajoutée
-// (ou si une fonction d'annulation est donnée à la place de l'étiquette)
-function toast(texte, genre, article) {
+// (ou si une fonction est donnée à la place de l'étiquette : son bouton s'appelle « libelle »)
+function toast(texte, genre, article, libelle, duree) {
   $('toastTexte').textContent = texte;
   $('toast').className = genre || '';
   $('toastAnnuler').hidden = !article;
+  $('toastAnnuler').textContent = libelle || 'Annuler';
   $('toastAnnuler').onclick = () => {
     $('toast').hidden = true;
     if (typeof article === 'function') {
@@ -1541,10 +1760,11 @@ function toast(texte, genre, article) {
   };
   $('toast').hidden = false;
   clearTimeout(minuteurToast);
-  minuteurToast = setTimeout(() => $('toast').hidden = true, 4000);
+  minuteurToast = setTimeout(() => $('toast').hidden = true, duree || 4000);
 }
 // Fin du tableau : on ferme la caméra, on finit les lectures, puis récapitulatif
 async function terminer() {
+  const cameraOuverte = !!flux;
   if (flux) fermerCamera();
   $('revue').hidden = false;
   afficher();
@@ -1559,6 +1779,9 @@ async function terminer() {
   sauver();
   afficher();
   sauvegardeAuto();
+  // Tout est bon et il reste un tableau à droite : on y passe tout seul (sauf si l'on touche « Rester »)
+  const doutes = donnees.articles.filter(a => a.rayon === r && a.tableau === t && a.averifier).length;
+  if (!doutes && t < nbTableaux(r)) suiteAutomatique(r, t, cameraOuverte);
 }
 // Récapitulatif du tableau : nombre d'étiquettes, lignes, et liste de celles à vérifier
 function afficherRevue() {
@@ -1833,6 +2056,7 @@ function signalerCode(code) {
   dernierCode = ''; // en rouvrant la caméra, on peut rescanner le même produit tout de suite
   dernierResultat = { code, trouves };
   afficherResultat();
+  document.body.classList.add('aResultat');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1842,7 +2066,7 @@ function afficherResultat() {
   info.className = '';
   info.onclick = null;
   // Les dessins SVG n'ont pas la propriété .hidden : on passe par l'attribut
-  const montrerPlans = oui => ['carteTrouver', 'planRayon', 'plan', 'planMagasin']
+  const montrerPlans = oui => ['carteTrouver', 'planRayon', 'plan', 'planMagasin', 'aidePlanMagasin']
     .forEach(id => $(id).toggleAttribute('hidden', !oui));
   montrerPlans(false);
   if (!dernierResultat) {
@@ -1890,11 +2114,16 @@ function afficherResultat() {
   // Ruban du rayon (en haut), tableau exact (au milieu), schéma du magasin (en bas)
   dessinerRayon($('planRayon'), a.rayon, a.tableau, a);
   dessinerTableau($('plan'), a.rayon, a.tableau, a);
-  const surSchema = !!donnees.plan.rayons[a.rayon];
+  const surSchema = !!donnees.plan.rayons[a.rayon], ici = iciActuel();
   $('planMagasin').toggleAttribute('hidden', !surSchema);
+  $('aidePlanMagasin').hidden = !surSchema;
   $('carteTrouver').toggleAttribute('hidden', surSchema);
-  if (surSchema) dessinerMagasin($('planMagasin'), { cible: a, recadrer: true });
+  if (surSchema) dessinerMagasin($('planMagasin'), { cible: a, recadrer: true, ici });
   else remplirCarte($('carteTrouver'), { cible: (espaceDe(a.rayon) || {}).id });
+  if (surSchema && ici) {
+    ligne('small', ici === a.rayon ? '🚶 Vous êtes déjà dans ce rayon'
+      : `🚶 Vous êtes au rayon « ${nomRayon(ici)} » : suivez le chemin vert sur le plan`);
+  }
 }
 
 function changerMode(nouveau) {
@@ -2140,20 +2369,27 @@ function nouvelId() {
 }
 // Change d'écran (la caméra se ferme quand on quitte un écran).
 // En mode consultation, les écrans d'édition sont fermés : retour à l'accueil.
+// En quittant l'édition, les modifications sont publiées en ligne automatiquement.
 function allerA(nouvelle) {
-  if (!gestion && ['plan', 'rayon', 'magasin'].includes(nouvelle)) nouvelle = 'accueil';
+  const edition = ['plan', 'rayon', 'magasin'];
+  if (!gestion && edition.includes(nouvelle)) nouvelle = 'accueil';
+  const quitteEdition = edition.includes(vue) && !edition.includes(nouvelle);
   if (flux && nouvelle !== vue) fermerCamera();
   vue = nouvelle;
   document.body.dataset.vue = vue;
   if (vue === 'trouver') changerMode('trouver');
   if (vue === 'rayon') changerMode('etiquettes');
   if (vue === 'accueil') afficherAccueil();
-  if (vue === 'plan') afficherPlan();
+  if (vue === 'plan') {
+    afficherPlan();
+    majAVerifier();
+  }
   if (vue === 'magasin') {
     editeur.vue = null;
     afficherMagasin();
   }
   if (vue === 'rayon' || vue === 'trouver') afficher();
+  if (quitteEdition) publierAuto(); // on sort de l'édition : le plan en ligne est mis à jour
 }
 // Ouvre le schéma d'un rayon, au tableau 1, ligne 1
 function ouvrirRayon(r) {
@@ -2177,6 +2413,11 @@ function afficherAccueil() {
   if (e) $('btnReprendre').textContent = `↩ Reprendre : ${nomEspace(e)} · ${nomRayon(donnees.rayon)}`;
   $('etatCloud').textContent = !donnees.cloud ? 'Pas encore de compte'
     : donnees.cloud.derniere ? `Dernière sauvegarde : ${dateCourte(donnees.cloud.derniere)}` : 'Compte créé, rien de sauvegardé';
+  // Nom du magasin (s'il est défini) à la place de « Etika »
+  $('titreAccueil').textContent = donnees.magasin || 'Etika';
+  $('deviseAccueil').textContent = donnees.magasin ? 'Trouvez vos produits avec Etika' : 'Le plan de vos étiquettes';
+  majIndicateur();
+  afficherGuide();
 }
 // Mode édition : rayons de l'espace choisi en haut, carte des espaces et schéma du magasin en bas.
 // Mode « Organiser » : on coche des rayons puis on touche l'espace où les ranger.
@@ -2427,6 +2668,19 @@ async function scanUnique(photo, ecrans) {
   }
   const deja = memeEtiquette({ rayon: donnees.rayon, tableau: donnees.tableau }, lecture);
   if (deja) {
+    // Même code-barres mais nouveau prix : l'étiquette existante est mise à jour
+    if (lecture.ean && deja.ean === lecture.ean && majPrixEtiquette(deja, lecture)) {
+      sauver();
+      afficher();
+      return;
+    }
+    if (lecture.ean && deja.ean === lecture.ean && (deja.rayon !== donnees.rayon || deja.tableau !== donnees.tableau)) {
+      // Étiquette enregistrée ailleurs : on propose de la déplacer au bout de la ligne choisie
+      const l = ajoutUnique.ligne, derniere = etiquettesDe(donnees.rayon, donnees.tableau, l).pop();
+      const index = derniere ? donnees.articles.indexOf(derniere) + 1 : donnees.articles.length;
+      proposerDeplacement(deja, { rayon: donnees.rayon, tableau: donnees.tableau, ligne: l, pos: null, session: '' }, index);
+      return;
+    }
     bip(SON.inconnu);
     toast(`Déjà enregistrée : ${nomRayon(deja.rayon)} · T${deja.tableau} · L${deja.ligne}`, 'info');
     return;
@@ -2532,7 +2786,8 @@ function chercherPlace(objet, x, y, q) {
 }
 // Dessine le schéma du magasin.
 // options : vue (zone visible), recadrer (cadrer sur les rayons placés), selection (objet choisi),
-// cible (étiquette recherchée : son rayon ressort, son tableau clignote en jaune)
+// cible (étiquette recherchée : son rayon ressort, son tableau clignote en jaune),
+// ici (rayon où se trouve le client : repère « Vous êtes ici » et chemin jusqu'à la cible)
 function dessinerMagasin(svg, options = {}) {
   const plan = donnees.plan, C = CASE;
   let vue = options.vue;
@@ -2614,6 +2869,65 @@ function dessinerMagasin(svg, options = {}) {
       'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan'
     }, nomRayon(r));
   });
+  // Client venu par un QR code : « Vous êtes ici » et chemin dans les allées jusqu'au produit
+  if (options.ici && plan.rayons[options.ici] && espaceDe(options.ici)) {
+    const depart = devantRayon(options.ici);
+    const arrivee = options.cible && plan.rayons[options.cible.rayon]
+      ? devantRayon(options.cible.rayon, options.cible.tableau) : null;
+    const chemin = arrivee && cheminMagasin(depart, arrivee);
+    if (chemin && chemin.length > 1) {
+      const coins = chemin.filter((p, i) => i === 0 || i === chemin.length - 1
+        || p[0] - chemin[i - 1][0] !== chemin[i + 1][0] - p[0] || p[1] - chemin[i - 1][1] !== chemin[i + 1][1] - p[1]);
+      const trait = svgEl(svg, 'polyline', {
+        points: coins.map(([x, y]) => `${x * C + C / 2},${y * C + C / 2}`).join(' '), fill: 'none', class: 'cheminPlan',
+        'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '5 4',
+        'pointer-events': 'none'
+      });
+      svgEl(trait, 'animate', { attributeName: 'stroke-dashoffset', from: 18, to: 0, dur: '1s', repeatCount: 'indefinite' });
+    }
+    const cx = depart[0] * C + C / 2, cy = depart[1] * C + C / 2;
+    const halo = svgEl(svg, 'circle', { cx, cy, r: 7, class: 'iciPlan', 'fill-opacity': .3, 'pointer-events': 'none' });
+    svgEl(halo, 'animate', { attributeName: 'r', values: '5;10;5', dur: '1.6s', repeatCount: 'indefinite' });
+    svgEl(svg, 'circle', { cx, cy, r: 4, class: 'iciPlan', 'pointer-events': 'none' });
+    svgEl(svg, 'text', { x: cx, y: cy - 9, 'font-size': 7, 'text-anchor': 'middle', class: 'nomPlan texteIci' }, 'Vous êtes ici');
+  }
+}
+// Carreau d'allée devant un tableau (par défaut celui du milieu), côté étiquettes
+function devantRayon(r, tableau) {
+  const place = donnees.plan.rayons[r], cases = casesRayon(r, place);
+  const [x, y] = cases[Math.min(cases.length, tableau || Math.ceil(cases.length / 2)) - 1];
+  const [fx, fy] = DIRECTIONS[(place.q + 1) % 4];
+  return [x + fx, y + fy];
+}
+// Plus court chemin dans les allées (sans traverser les rayons), de carreau en carreau ; null si impossible
+function cheminMagasin(depart, arrivee) {
+  const plan = donnees.plan, prises = new Set();
+  Object.entries(plan.rayons).forEach(([id, p]) => {
+    if (espaceDe(Number(id))) casesRayon(Number(id), p).forEach(c => prises.add(c + ''));
+  });
+  const cle = p => p[0] + ',' + p[1], fin = cle(arrivee), precedent = { [cle(depart)]: null };
+  const file = [depart];
+  while (file.length) {
+    const p = file.shift();
+    if (cle(p) === fin) {
+      const chemin = [];
+      for (let k = fin; k; k = precedent[k]) chemin.unshift(k.split(',').map(Number));
+      return chemin;
+    }
+    DIRECTIONS.forEach(([dx, dy]) => {
+      const v = [p[0] + dx, p[1] + dy], k = cle(v);
+      if (k in precedent || v[0] < 0 || v[1] < 0 || v[0] >= plan.l || v[1] >= plan.h) return;
+      if (prises.has(k) && k !== fin) return;
+      precedent[k] = cle(p);
+      file.push(v);
+    });
+  }
+  return null;
+}
+// Rayon où se trouve le client (QR scanné il y a moins de 2 h, rayon placé sur le schéma)
+function iciActuel() {
+  const ici = donnees.ici;
+  return ici && Date.now() - ici.t < 2 * 3600 * 1000 && donnees.plan.rayons[ici.r] && espaceDe(ici.r) ? ici.r : null;
 }
 // Éditeur : grille en haut, outils en bas
 function afficherMagasin() {
@@ -3068,6 +3382,7 @@ async function chargerSimulation(neuve) {
   const acces = donnees.acces;
   donnees = (!neuve && await lireCle('simulation')) || donneesSimulation();
   donnees.acces = donnees.acces || acces;
+  donnees.magasin = donnees.magasin || 'Supérette du Centre (démo)';
   completer();
   sauver();
 }
@@ -3122,6 +3437,20 @@ function simulerScan(cas) {
       return ean;
     }
   };
+  // Position du client (comme s'il avait scanné le QR d'un rayon) puis un produit existant
+  if (cas === 'ici') {
+    const places = Object.keys(donnees.plan.rayons).map(Number).filter(r => espaceDe(r));
+    if (!places.length) return toast('🧪 Placez d’abord des rayons sur le schéma', 'info');
+    donnees.ici = { r: auHasard(places), t: Date.now() };
+    sauver();
+    cas = 'existant';
+  }
+  if (cas === 'sansIci') {
+    delete donnees.ici;
+    sauver();
+    if (dernierResultat) afficherResultat();
+    return toast('🧪 Position du client oubliée', 'info');
+  }
   if (cas === 'hasard') cas = auHasard(Object.keys(CAS));
   const code = CAS[cas]();
   if (!code) {
@@ -3226,7 +3555,7 @@ function chargerQr() {
     document.head.append(script);
   });
 }
-// Affichette prête à imprimer : QR code + « Etika · Scannez pour trouver vos produits » + emplacement
+// Affichette prête à imprimer : QR code + nom du magasin + « Scannez pour trouver vos produits » + emplacement
 function dessinerAfficheQr(lien, emplacement) {
   const qr = qrcode(0, 'M');
   qr.addData(lien);
@@ -3243,9 +3572,13 @@ function dessinerAfficheQr(lien, emplacement) {
     for (let x = 0; x < n; x++) if (qr.isDark(y, x)) ctx.fillRect((x + 4) * m, (y + 4) * m, m, m);
   }
   ctx.textAlign = 'center';
+  // Nom du magasin (réduit s'il est long), sinon « Etika »
+  const titre = donnees.magasin || 'Etika';
+  let taille = 52;
+  do ctx.font = `bold ${taille}px system-ui, sans-serif`;
+  while (ctx.measureText(titre).width > cote - 40 && (taille -= 2) > 20);
   ctx.fillStyle = '#1f9d63';
-  ctx.font = 'bold 52px system-ui, sans-serif';
-  ctx.fillText('Etika', cote / 2, cote + 40);
+  ctx.fillText(titre, cote / 2, cote + 40);
   ctx.fillStyle = '#17202b';
   ctx.font = '600 28px system-ui, sans-serif';
   ctx.fillText('Scannez pour trouver vos produits', cote / 2, cote + 95);
@@ -3282,7 +3615,8 @@ async function ouvrirQr() {
     $('texteQr').textContent = '⚠ ' + e.message;
     return;
   }
-  const toile = dessinerAfficheQr(lienPartage(), `${nomEspace(espaceDe(r))} · ${nomRayon(r)}`);
+  // Le lien dit aussi où le QR est collé, pour afficher « Vous êtes ici »
+  const toile = dessinerAfficheQr(`${lienPartage()}&ici=${r}`, `${nomEspace(espaceDe(r))} · ${nomRayon(r)}`);
   const nomFichier = nomRayon(r).normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
   qrCourant = { toile, nom: `etika-qr-${nomFichier || 'rayon'}.png` };
   $('imageQr').src = toile.toDataURL('image/png');
@@ -3313,21 +3647,35 @@ async function envoyerQr() {
   telechargerQr();
 }
 // Téléphone en consultation ouvert par un QR code (ou déjà abonné à un magasin) :
-// le plan se charge / se met à jour tout seul, sans rien toucher
+// le plan se charge / se met à jour tout seul, sans rien toucher.
+// Le rayon du QR scanné est retenu pour « Vous êtes ici ».
 async function importerPartageAuto() {
   if (gestion || simulation) return;
   const code = (codeRecu || '').trim().toLowerCase() || donnees.source;
-  if (!code || !navigator.onLine) return;
+  if (!code) return;
   const nouveau = code !== donnees.source;
+  const retenirIci = () => {
+    if (codeRecu && iciRecu) donnees.ici = { r: iciRecu, t: Date.now() };
+  };
+  if (!navigator.onLine) {
+    if (!nouveau && codeRecu) { // hors connexion, mais plan déjà chargé : on montre quand même où l'on est
+      retenirIci();
+      sauver();
+      allerA('trouver');
+    }
+    return;
+  }
   $('cloud').hidden = true;
   if (nouveau) toast('Chargement du plan du magasin…', 'info');
   try {
     await lirePaquet(await appelCloud('/partage/' + code));
     donnees.source = code;
+    retenirIci();
     sauver();
-    if (nouveau) {
+    if (codeRecu) {
       allerA('trouver');
-      toast('✓ Plan du magasin chargé : scannez un produit pour le trouver', 'info');
+      toast(nouveau ? '✓ Plan du magasin chargé : scannez un produit pour le trouver'
+        : '✓ Plan à jour : scannez un produit pour le trouver', 'info');
     } else if (vue === 'accueil') {
       afficherAccueil();
     }
@@ -3336,6 +3684,406 @@ async function importerPartageAuto() {
     toast('⚠ Plan non chargé : ' + e.message, 'info');
     $('cloud').hidden = false;
   }
+}
+// Étiquette déjà connue, relue : si son prix a changé, on la met à jour (avec « Annuler »).
+// Prix confirmé par le calcul format × prix unitaire : mis à jour ; sinon : marquée « à vérifier ».
+// Renvoie true si un changement de prix a été trouvé.
+function majPrixEtiquette(meme, lecture) {
+  const essai = { format: lecture.format || meme.format, unitaire: lecture.unitaire, prixLu: lecture.prixLu };
+  controlerPrix(essai);
+  if (!essai.prix || Number(essai.prix) === Number(meme.prix)) return false;
+  const nouveau = Number(essai.prix).toFixed(2);
+  const ancien = { prix: meme.prix, prixLu: meme.prixLu, unitaire: meme.unitaire, sur: meme.sur, averifier: meme.averifier };
+  const annuler = () => {
+    Object.assign(meme, ancien);
+    sauver();
+    afficher();
+  };
+  if (meme.votes) {
+    delete meme.votes.prixLu; // les anciennes lectures du prix sont périmées
+    delete meme.votes.unitaire;
+  }
+  if (essai.sur) {
+    Object.assign(meme, { prix: nouveau, prixLu: essai.prixLu, unitaire: essai.unitaire || meme.unitaire, sur: true });
+    meme.averifier = !meme.ean;
+    bip(SON.etiquette);
+    toast(`💶 ${meme.nom || 'Prix'} : ${ancien.prix || '?'} € → ${nouveau} €`, 'info', annuler);
+  } else {
+    meme.averifier = true;
+    bip(SON.doute);
+    toast(`⚠ ${meme.nom || 'Étiquette'} : prix lu ${nouveau} € (avant ${ancien.prix || '?'} €), à vérifier`, 'doute', annuler);
+  }
+  return true;
+}
+// Texte sans accents ni ponctuation, en minuscules (pour la recherche)
+function normaliser(texte) {
+  return (texte || '').normalize('NFD').replace(/[^A-Za-z0-9]+/g, ' ').toLowerCase();
+}
+// Recherche dans Trouver : tous les mots tapés doivent se retrouver (nom, marque, format, code-barres, code rayon).
+// Un produit présent sur plusieurs étiquettes n'apparaît qu'une fois.
+function chercherParNom() {
+  const mots = normaliser($('champRecherche').value).split(' ').filter(Boolean);
+  const liste = $('suggestions');
+  liste.textContent = '';
+  if (!mots.length || mots.join('').length < 2) {
+    liste.hidden = true;
+    return;
+  }
+  const vus = new Set(), resultats = [];
+  donnees.articles.forEach(a => {
+    if (a.enLecture || !espaceDe(a.rayon)) return;
+    // Même code-barres, ou même produit dans le même rayon : une seule ligne
+    const cles = [a.ean, normaliser([a.nom, a.marque, a.format, a.rayon].join(' '))].filter(Boolean);
+    if (cles.some(c => vus.has(c))) return;
+    const texte = normaliser([a.nom, a.marque, a.format, a.ean, a.code].join(' '));
+    if (!mots.every(m => texte.includes(m))) return;
+    cles.forEach(c => vus.add(c));
+    // Mieux classé : le nom commence par le premier mot tapé
+    resultats.push({ a, score: normaliser(a.nom).trim().startsWith(mots[0]) ? 0 : 1 });
+  });
+  resultats.sort((x, y) => x.score - y.score || (x.a.nom || '').localeCompare(y.a.nom || ''));
+  if (!resultats.length) {
+    const vide = document.createElement('li');
+    vide.className = 'vide';
+    vide.textContent = 'Aucun produit trouvé';
+    liste.append(vide);
+  }
+  resultats.slice(0, 8).forEach(({ a }) => {
+    const li = document.createElement('li'), bouton = document.createElement('button');
+    const nom = document.createElement('b'), detail = document.createElement('small'), place = document.createElement('small');
+    nom.textContent = a.nom || 'Sans nom';
+    detail.textContent = [a.marque, a.format, a.prix ? a.prix + ' €' : ''].filter(Boolean).join(' · ');
+    place.textContent = `📍 ${nomEspace(espaceDe(a.rayon))} · ${nomRayon(a.rayon)}`;
+    bouton.append(nom, detail, place);
+    bouton.onclick = () => montrerArticle(a);
+    li.append(bouton);
+    liste.append(li);
+  });
+  liste.hidden = false;
+}
+// Produit choisi dans la recherche : même affichage qu'après un scan
+function montrerArticle(a) {
+  if (flux) fermerCamera();
+  $('suggestions').hidden = true;
+  $('champRecherche').blur();
+  const trouves = a.ean ? donnees.articles.filter(x => x.ean === a.ean) : [a];
+  dernierResultat = { code: a.ean || '—', trouves, choisi: a };
+  afficherResultat();
+  document.body.classList.add('aResultat');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
+// sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
+function gererRetour() {
+  const fenetres = [['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
+    ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
+    ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
+    ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
+  const ouverte = fenetres.find(([id]) => !$(id).hidden);
+  if (ouverte) {
+    $(ouverte[1]).click();
+    return true;
+  }
+  if (!$('suggestions').hidden) {
+    $('suggestions').hidden = true;
+    return true;
+  }
+  if ($('simTrouver').open) {
+    $('simTrouver').open = false;
+    return true;
+  }
+  if (!$('revue').hidden) {
+    $('revue').hidden = true;
+    return true;
+  }
+  if (flux) {
+    fermerCamera();
+    return true;
+  }
+  if (organiser.actif) {
+    quitterOrganiser();
+    return true;
+  }
+  const parent = { rayon: 'plan', magasin: 'plan', plan: 'accueil', trouver: 'accueil' }[vue];
+  if (parent) {
+    allerA(parent);
+    return true;
+  }
+  return false;
+}
+// Contenu à jour du tiroir « Réglages » (compte cloud, nom du magasin, thème, simulation)
+function afficherReglages() {
+  afficherAccueil();
+  if (document.activeElement !== $('nomMagasin')) $('nomMagasin').value = donnees.magasin || '';
+  $('iconeTheme').textContent = themeClair ? '☀️' : '🌙';
+  $('texteTheme').textContent = themeClair ? 'Thème clair' : 'Thème sombre';
+  $('aideTheme').textContent = `Toucher pour passer en ${themeClair ? 'sombre' : 'clair'}`;
+  $('etatSimulation').textContent = simulation ? 'Activée · données d’exemple (toucher pour arrêter)' : 'Désactivée';
+}
+let indicateurN = 0;
+// Accueil (gestion) : le plan en ligne est-il à jour ? Toucher l'indicateur publie tout de suite.
+async function majIndicateur() {
+  const bouton = $('etatEnLigne'), c = donnees.cloud, n = ++indicateurN;
+  if (!c || simulation) {
+    bouton.hidden = true;
+    return;
+  }
+  const { empreinte } = await paquetCloud();
+  if (n !== indicateurN) return; // un calcul plus récent est en cours
+  const aJour = empreinte === c.empreinte;
+  bouton.hidden = false;
+  bouton.textContent = aJour ? '✓ Plan en ligne à jour' : '● Modifications non publiées · toucher pour publier';
+  bouton.classList.toggle('nonPublie', !aJour);
+}
+// Publication en ligne (en quittant l'édition, ou en touchant l'indicateur)
+function publierAuto(signaler) {
+  if (!gestion || simulation || !donnees.cloud || !navigator.onLine) return;
+  sauverCloud().then(etat => {
+    if (etat === 'ok') toast('☁️ Plan publié en ligne', 'info');
+    else if (signaler) toast('✓ Déjà à jour en ligne', 'info');
+    majIndicateur();
+  }).catch(e => {
+    majIndicateur();
+    if (!e.conflit) toast('☁️ Publication impossible : ' + e.message, 'info');
+  });
+}
+function ouvrirConflit(maj) {
+  $('texteConflit').textContent = `Un autre téléphone a publié le plan le ${dateCourte(maj)}. `
+    + 'Vos modifications ne sont pas encore en ligne. Que voulez-vous garder ?';
+  $('conflit').hidden = false;
+}
+// prendre = true : on récupère la version en ligne (elle remplace ce téléphone) ; sinon on publie la nôtre
+async function resoudreConflit(prendre) {
+  $('conflit').hidden = true;
+  const c = donnees.cloud;
+  try {
+    if (prendre) {
+      await lirePaquet(await appelCloud('/restaurer/' + c.compte, { headers: { 'X-Mdp': c.mdp } }));
+      c.empreinte = (await paquetCloud()).empreinte;
+      sauver();
+      allerA('accueil');
+      toast('⤓ Version en ligne récupérée', 'info');
+    } else {
+      await sauverCloud(true);
+      toast('☁️ Votre version est publiée', 'info');
+    }
+  } catch (e) {
+    toast('⚠ ' + e.message, 'info');
+  }
+  majIndicateur();
+}
+// Plan (édition) : bouton « ⚠ N étiquettes à vérifier » pour tout le magasin
+function majAVerifier() {
+  const n = donnees.articles.filter(a => a.averifier && !a.enLecture && espaceDe(a.rayon)).length;
+  $('btnAVerifier').hidden = !n;
+  $('btnAVerifier').textContent = `⚠ ${pluriel(n, 'étiquette')} à vérifier dans le magasin`;
+}
+// Liste de toutes les étiquettes douteuses, rangées par rayon ; toucher = ouvrir sa fiche au bon endroit
+function ouvrirAVerifier() {
+  const zone = $('contenuAVerifier'), doutes = donnees.articles.filter(a => a.averifier && !a.enLecture && espaceDe(a.rayon));
+  zone.textContent = '';
+  $('titreAVerifier').textContent = `⚠ À vérifier (${doutes.length})`;
+  donnees.espaces.forEach(e => e.rayons.forEach(r => {
+    const duRayon = doutes.filter(a => a.rayon === r)
+      .sort((x, y) => x.tableau - y.tableau || x.ligne - y.ligne);
+    if (!duRayon.length) return;
+    const titre = document.createElement('h3');
+    titre.textContent = `${nomEspace(e)} · ${nomRayon(r)}`;
+    zone.append(titre);
+    duRayon.forEach(a => {
+      const place = etiquettesDe(a.rayon, a.tableau, a.ligne).indexOf(a) + 1;
+      const raison = !a.ean ? 'code-barres illisible' : !a.prix ? 'prix illisible' : 'prix à confirmer';
+      const bouton = document.createElement('button'), texte = document.createElement('div');
+      const nom = document.createElement('b'), detail = document.createElement('small');
+      bouton.className = 'ligneReglage';
+      nom.textContent = a.nom || 'Sans nom';
+      detail.textContent = `T${a.tableau} · L${a.ligne} · point ${place} — ${raison}${a.prix ? ' · ' + a.prix + ' €' : ''}`;
+      texte.append(nom, detail);
+      bouton.append(texte);
+      bouton.onclick = () => {
+        $('listeAVerifier').hidden = true;
+        ouvrirRayon(a.rayon);
+        donnees.tableau = a.tableau;
+        donnees.ligne = a.ligne;
+        afficher();
+        ouvrirFiche(a);
+      };
+      zone.append(bouton);
+    });
+  }));
+  $('listeAVerifier').hidden = false;
+}
+// Une affichette QR par rayon (avec « Vous êtes ici »), puis l'impression du téléphone (ou PDF)
+async function imprimerTousQr() {
+  if (simulation) return toast('🧪 QR indisponible en simulation (pas de cloud)', 'info');
+  const c = donnees.cloud;
+  if (!c || !c.partage) return toast('Créez d’abord un compte dans « Sauvegarde et partage »', 'info');
+  toast('Préparation des affichettes…', 'info');
+  try {
+    await sauverCloud();
+  } catch (e) {
+    if (e.conflit) return; // à régler d'abord
+  }
+  try {
+    await chargerQr();
+  } catch (e) {
+    return toast('⚠ ' + e.message, 'info');
+  }
+  const zone = $('impressionQr');
+  zone.textContent = '';
+  donnees.espaces.forEach(e => e.rayons.forEach(r => {
+    const image = document.createElement('img');
+    image.src = dessinerAfficheQr(`${lienPartage()}&ici=${r}`, `${nomEspace(e)} · ${nomRayon(r)}`).toDataURL('image/png');
+    zone.append(image);
+  }));
+  setTimeout(() => window.print(), 300);
+}
+// Plan plein écran (Trouver) : zone visible, et étiquette / position affichées
+let grandPlan = { vue: null, cible: null, ici: null };
+// Plan du magasin en grand, cadré sur le produit (et sur « Vous êtes ici » s'il est connu)
+function ouvrirPleinEcran() {
+  if (!dernierResultat || !dernierResultat.trouves.length) return;
+  const { trouves, choisi } = dernierResultat, a = trouves.includes(choisi) ? choisi : trouves[0];
+  if (!donnees.plan.rayons[a.rayon]) return;
+  const ici = iciActuel();
+  $('titrePleinEcran').textContent = `📍 ${nomRayon(a.rayon)} · tableau ${a.tableau}`;
+  $('pleinEcranPlan').hidden = false;
+  const cases = casesRayon(a.rayon);
+  if (ici) cases.push(...casesRayon(ici));
+  const xs = cases.map(c => c[0]), ys = cases.map(c => c[1]);
+  const b = $('grandPlan').getBoundingClientRect(), rapport = b.width / Math.max(1, b.height);
+  const zone = { x: Math.min(...xs) - 3, y: Math.min(...ys) - 3, l: Math.max(...xs) - Math.min(...xs) + 7, h: Math.max(...ys) - Math.min(...ys) + 7 };
+  const l = Math.max(zone.l, zone.h * rapport, 8) * CASE, h = l / rapport;
+  grandPlan = {
+    vue: { x: (zone.x + zone.l / 2) * CASE - l / 2, y: (zone.y + zone.h / 2) * CASE - h / 2, l, h }, cible: a, ici
+  };
+  dessinerGrandPlan();
+}
+function dessinerGrandPlan() {
+  dessinerMagasin($('grandPlan'), { vue: grandPlan.vue, cible: grandPlan.cible, ici: grandPlan.ici });
+}
+// Plan plein écran : un doigt = déplacer, deux doigts = zoomer
+function brancherGrandPlan() {
+  const svg = $('grandPlan'), doigts = new Map();
+  let depart = null;
+  const echelle = () => grandPlan.vue.l / svg.getBoundingClientRect().width;
+  svg.onpointerdown = e => {
+    svg.setPointerCapture(e.pointerId);
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    const points = [...doigts.values()];
+    depart = {
+      vue: { ...grandPlan.vue }, k: echelle(), points,
+      d: points.length === 2 ? Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]) : 0
+    };
+  };
+  svg.onpointermove = e => {
+    if (!doigts.has(e.pointerId) || !depart) return;
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    const points = [...doigts.values()], v = depart.vue, b = svg.getBoundingClientRect();
+    if (points.length === 1 && depart.points.length === 1) {
+      grandPlan.vue = { ...v, x: v.x - (points[0][0] - depart.points[0][0]) * depart.k, y: v.y - (points[0][1] - depart.points[0][1]) * depart.k };
+    } else if (points.length === 2 && depart.d) {
+      const d = Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]);
+      const f = Math.min(4, Math.max(.25, depart.d / Math.max(10, d)));
+      const mx = (depart.points[0][0] + depart.points[1][0]) / 2 - b.left, my = (depart.points[0][1] + depart.points[1][1]) / 2 - b.top;
+      const px = v.x + mx * depart.k, py = v.y + my * depart.k;
+      grandPlan.vue = { x: px - (px - v.x) * f, y: py - (py - v.y) * f, l: v.l * f, h: v.h * f };
+    }
+    dessinerGrandPlan();
+  };
+  const fin = e => {
+    doigts.delete(e.pointerId);
+    const points = [...doigts.values()];
+    depart = points.length ? { vue: { ...grandPlan.vue }, k: echelle(), points, d: 0 } : null;
+  };
+  svg.onpointerup = fin;
+  svg.onpointercancel = fin;
+}
+// L'étiquette scannée est déjà enregistrée ailleurs : « Déplacer ici » pendant 6 s (puis « Annuler »).
+// cible : nouvel emplacement ; index : rang où la placer dans la liste (ordre de la ligne)
+function proposerDeplacement(meme, cible, index) {
+  const ancien = `${nomRayon(meme.rayon)} · T${meme.tableau} · L${meme.ligne}`;
+  bip(SON.doute);
+  toast(`↪ ${meme.nom || 'Étiquette'} est déjà en ${ancien}`, 'doute', () => {
+    const avant = {
+      rayon: meme.rayon, tableau: meme.tableau, ligne: meme.ligne, pos: meme.pos, session: meme.session,
+      index: donnees.articles.indexOf(meme)
+    };
+    donnees.articles.splice(avant.index, 1);
+    Object.assign(meme, cible);
+    donnees.articles.splice(Math.min(index - (avant.index < index ? 1 : 0), donnees.articles.length), 0, meme);
+    ranger();
+    sauver();
+    afficher();
+    toast(`✓ Déplacée ici (avant : ${ancien})`, 'info', () => {
+      donnees.articles.splice(donnees.articles.indexOf(meme), 1);
+      const { index: rang, ...champs } = avant;
+      Object.assign(meme, champs);
+      donnees.articles.splice(Math.min(rang, donnees.articles.length), 0, meme);
+      sauver();
+      afficher();
+    });
+  }, 'Déplacer ici', 6000);
+}
+// Après « Terminer le tableau » sans rien à vérifier : passage au tableau suivant dans 3 s
+// (la caméra se rouvre si elle était ouverte) ; « Rester » annule
+function suiteAutomatique(r, t, rouvrirCamera) {
+  let annule = false;
+  toast(`✓ Tableau ${t} terminé · passage au tableau ${t + 1}…`, 'info', () => annule = true, 'Rester', 3200);
+  setTimeout(() => {
+    if (annule || vue !== 'rayon' || donnees.rayon !== r || donnees.tableau !== t || $('revue').hidden) return;
+    changerTableau(1);
+    if (rouvrirCamera && !flux) basculerCamera();
+  }, 3000);
+}
+// Accueil (gestion) : les 6 étapes pour bien démarrer ; chaque étape mène au bon écran.
+// Le guide disparaît quand tout est fait (ou si on le masque).
+function afficherGuide() {
+  const guide = $('guide');
+  const etapes = [
+    ['Nommer le magasin', !!donnees.magasin, () => {
+      $('btnReglages').click();
+      $('nomMagasin').focus();
+    }],
+    ['Nommer les espaces', donnees.espaces.some(e => e.nom), () => {
+      allerA('plan');
+      $('nomEspace').focus();
+    }],
+    ['Relever un premier rayon', donnees.articles.length > 0, () => allerA('plan')],
+    ['Placer les rayons sur le schéma', Object.keys(donnees.plan.rayons).length > 0, () => allerA('magasin')],
+    ['Créer le compte cloud', !!donnees.cloud, () => $('btnCloud').click()],
+    ['Imprimer les QR des rayons', !!donnees.qrFaits, () => imprimerTousQr()]
+  ];
+  const faites = etapes.filter(e => e[1]).length;
+  guide.hidden = simulation || !!donnees.guideMasque || faites === etapes.length;
+  if (guide.hidden) return;
+  guide.textContent = '';
+  const tete = document.createElement('div'), titre = document.createElement('b'), compte = document.createElement('span');
+  const masquer = document.createElement('button'), barre = document.createElement('div'), rempli = document.createElement('span');
+  tete.className = 'teteGuide';
+  titre.textContent = '🚀 Bien démarrer';
+  compte.textContent = `${faites}/${etapes.length}`;
+  masquer.className = 'lien';
+  masquer.textContent = 'Masquer';
+  masquer.onclick = () => {
+    donnees.guideMasque = true;
+    sauver();
+    afficherGuide();
+  };
+  tete.append(titre, compte, masquer);
+  barre.className = 'barreGuide';
+  rempli.style.width = `${faites / etapes.length * 100}%`;
+  barre.append(rempli);
+  guide.append(tete, barre);
+  const prochaine = etapes.findIndex(e => !e[1]);
+  etapes.forEach(([texte, faite, action], i) => {
+    const bouton = document.createElement('button'), pastille = document.createElement('i');
+    bouton.className = 'etapeGuide' + (faite ? ' faite' : '') + (i === prochaine ? ' prochaine' : '');
+    pastille.textContent = faite ? '✓' : i + 1;
+    bouton.append(pastille, texte + (i === prochaine ? ' ›' : ''));
+    bouton.onclick = action;
+    guide.append(bouton);
+  });
 }
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
@@ -3354,10 +4102,10 @@ function dateCourte(ms) {
 // Données à sauvegarder (sans identifiants ni infos temporaires), compressées en gzip, avec leur empreinte.
 // Le code gestionnaire (chiffré) voyage avec : les téléphones qui importent restent en consultation.
 async function paquetCloud() {
-  const { espaces, noms, lignes, tableaux, plan, acces } = donnees;
+  const { espaces, noms, lignes, tableaux, plan, acces, magasin } = donnees;
   const articles = donnees.articles.filter(a => !a.enLecture && !a.nouveau)
     .map(({ votes, pos, session, ...a }) => a);
-  const texte = JSON.stringify({ v: 1, espaces, noms, lignes, tableaux, plan, acces, articles });
+  const texte = JSON.stringify({ v: 1, magasin, espaces, noms, lignes, tableaux, plan, acces, articles });
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
   const empreinte = [...new Uint8Array(hash)].slice(0, 12).map(o => o.toString(16).padStart(2, '0')).join('');
   if (!window.CompressionStream) return { corps: texte, format: 'json', empreinte };
@@ -3390,9 +4138,12 @@ async function lirePaquet(reponse) {
   Object.assign(donnees, {
     espaces: paquet.espaces, noms: paquet.noms || {}, lignes: paquet.lignes || {},
     tableaux: paquet.tableaux || {}, articles: paquet.articles || [], plan: paquet.plan || null,
-    acces: paquet.acces || donnees.acces
+    acces: paquet.acces || donnees.acces, magasin: paquet.magasin || donnees.magasin || ''
   });
   if (paquet.acces && paquet.acces.hash !== ancienCode) changerGestion(false);
+  // Version en ligne connue : sert à repérer plus tard une publication faite par un autre téléphone
+  const maj = Number(reponse.headers.get('X-Maj')) || 0;
+  if (maj && donnees.cloud) donnees.cloud.derniere = Math.max(donnees.cloud.derniere || 0, maj);
   donnees.espace = donnees.espaces[0].id;
   donnees.rayon = donnees.espaces[0].rayons[0] || nouvelId();
   if (!espaceDe(donnees.rayon)) donnees.espaces[0].rayons.push(donnees.rayon);
@@ -3400,12 +4151,30 @@ async function lirePaquet(reponse) {
   donnees.ligne = 1;
   completer();
 }
-// Envoie la sauvegarde seulement si les données ont changé depuis la dernière
-async function sauverCloud() {
+// Envoie la sauvegarde seulement si les données ont changé depuis la dernière.
+// Avant d'écrire, on vérifie qu'aucun autre téléphone n'a publié entre-temps (sinon : choix à faire).
+// forcer = true : on publie quand même (remplace la version de l'autre téléphone).
+async function sauverCloud(forcer) {
   const c = donnees.cloud;
   if (!c) return 'aucun';
   const paquet = await paquetCloud();
   if (paquet.empreinte === c.empreinte) return 'inchange';
+  if (!forcer && c.derniere) {
+    let maj = 0;
+    try {
+      const distant = await appelCloud('/restaurer/' + c.compte, { headers: { 'X-Mdp': c.mdp } });
+      maj = Number(distant.headers.get('X-Maj')) || 0;
+      if (distant.body) distant.body.cancel(); // seule la date nous intéresse
+    } catch (e) {
+      if (!/Aucune sauvegarde|404/.test(e.message)) throw e;
+    }
+    if (maj > c.derniere + 2000) {
+      ouvrirConflit(maj);
+      const erreur = new Error('Un autre téléphone a publié entre-temps');
+      erreur.conflit = true;
+      throw erreur;
+    }
+  }
   const reponse = await appelCloud('/sauver/' + c.compte, {
     method: 'PUT',
     headers: { 'X-Mdp': c.mdp, 'X-Empreinte': paquet.empreinte, 'X-Format': paquet.format },
@@ -3644,6 +4413,118 @@ $('btnQr').onclick = ouvrirQr;
 $('qrTelecharger').onclick = telechargerQr;
 $('qrEnvoyer').onclick = envoyerQr;
 $('qrFermer').onclick = () => $('panneauQr').hidden = true;
+// Recherche par nom
+$('champRecherche').oninput = chercherParNom;
+$('champRecherche').onfocus = chercherParNom;
+$('champRecherche').onkeydown = e => {
+  if (e.key === 'Enter') {
+    const premier = $('suggestions').querySelector('button');
+    if (premier) premier.click();
+  }
+  if (e.key === 'Escape') $('suggestions').hidden = true;
+};
+// Gros bouton en bas après un résultat : rouvrir la caméra pour le produit suivant
+$('btnRescanner').onclick = () => {
+  document.body.classList.remove('aResultat');
+  $('champRecherche').value = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!flux) basculerCamera();
+};
+$('btnCamera').addEventListener('click', () => {
+  document.body.classList.remove('aResultat');
+  $('suggestions').hidden = true;
+});
+// Retour du téléphone : on reste dans l'application ; à l'accueil, un 2e retour dans les 2 s quitte
+let retourQuitter = 0;
+history.replaceState({ etika: 'base' }, '');
+history.pushState({ etika: 'app' }, '');
+window.addEventListener('popstate', () => {
+  if (gererRetour()) {
+    history.pushState({ etika: 'app' }, '');
+    return;
+  }
+  if (Date.now() - retourQuitter < 2000) {
+    history.back();
+    return;
+  }
+  retourQuitter = Date.now();
+  toast('Faites encore « retour » pour quitter Etika', 'info');
+  history.pushState({ etika: 'app' }, '');
+});
+// Tiroirs du bas : « Réglages » (accueil) et menu « ⋯ » du rayon
+const fermerFeuilles = () => {
+  $('reglages').hidden = true;
+  $('menuRayon').hidden = true;
+};
+$('btnReglages').onclick = () => {
+  afficherReglages();
+  $('reglages').hidden = false;
+};
+$('btnMenuRayon').onclick = () => {
+  $('titreMenuRayon').textContent = `${nomRayon(donnees.rayon)} · tableau ${donnees.tableau}`;
+  $('menuRayon').hidden = false;
+};
+$('reglFermer').onclick = fermerFeuilles;
+$('menuFermer').onclick = fermerFeuilles;
+// Toucher le fond sombre ferme le tiroir
+['reglages', 'menuRayon'].forEach(id => $(id).addEventListener('click', e => {
+  if (e.target.id === id) fermerFeuilles();
+}));
+// Les actions qui ouvrent autre chose ferment le tiroir
+['btnCloud', 'btnCsvAccueil', 'btnChangerCode', 'btnDeconnexion', 'btnQr'].forEach(id =>
+  $(id).addEventListener('click', fermerFeuilles));
+// Suppressions : le tiroir reste ouvert pour la confirmation (2e appui), puis se ferme
+['btnSupprTableau', 'btnSupprRayon'].forEach(id => $(id).addEventListener('click', () => setTimeout(() => {
+  if (!$(id).dataset.confirme) fermerFeuilles();
+}, 0)));
+$('reglTheme').onclick = () => {
+  $('btnTheme').click();
+  afficherReglages();
+};
+$('reglSimulation').onclick = () => {
+  fermerFeuilles();
+  basculerSimulation();
+};
+$('menuRenommer').onclick = () => {
+  fermerFeuilles();
+  $('titre').focus();
+  $('titre').select();
+};
+$('nomMagasin').onchange = () => {
+  donnees.magasin = $('nomMagasin').value.trim();
+  sauver();
+  afficherAccueil();
+};
+$('nomMagasin').onkeydown = e => {
+  if (e.key === 'Enter') $('nomMagasin').blur();
+};
+$('etatEnLigne').onclick = () => publierAuto(true);
+$('btnAVerifier').onclick = ouvrirAVerifier;
+$('aVerifierFermer').onclick = () => $('listeAVerifier').hidden = true;
+$('listeAVerifier').addEventListener('click', e => {
+  if (e.target.id === 'listeAVerifier') $('listeAVerifier').hidden = true;
+});
+$('conflitPrendre').onclick = () => resoudreConflit(true);
+$('conflitPublier').onclick = () => resoudreConflit(false);
+$('conflitPlusTard').onclick = () => $('conflit').hidden = true;
+$('btnTousQr').onclick = () => {
+  fermerFeuilles();
+  imprimerTousQr();
+};
+$('planMagasin').onclick = ouvrirPleinEcran;
+$('pleinFermer').onclick = () => $('pleinEcranPlan').hidden = true;
+brancherGrandPlan();
+// Guide : l'étape « QR » est cochée dès qu'un QR est envoyé, téléchargé ou imprimé
+const qrFait = () => {
+  if (donnees.qrFaits || simulation) return;
+  donnees.qrFaits = true;
+  sauver();
+};
+$('qrTelecharger').addEventListener('click', qrFait);
+$('qrEnvoyer').addEventListener('click', qrFait);
+window.addEventListener('beforeprint', () => {
+  if ($('impressionQr').children.length) qrFait();
+});
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
