@@ -348,10 +348,16 @@ header, .barreVue { padding-right: 110px; }
 body.simulation::before {
   content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 4; height: 4px; background: #ff9f1c; pointer-events: none;
 }
-#simTrouver { display: none; margin: 0 10px 10px; padding: 10px; border: 2px dashed #ff9f1c; border-radius: 14px; }
+#simTrouver { display: none; margin: 0 10px 8px; border: 2px dashed #ff9f1c; border-radius: 14px; }
 body.simulation[data-vue="trouver"] #simTrouver { display: block; }
-#simTrouver small { display: block; margin-bottom: 8px; color: #ff9f1c; font-weight: 700; }
-#simTrouver .simBoutons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#simTrouver summary {
+  display: flex; align-items: center; justify-content: space-between; padding: 9px 12px;
+  color: #ff9f1c; font-size: 14px; font-weight: 700; list-style: none; cursor: pointer;
+}
+#simTrouver summary::-webkit-details-marker { display: none; }
+#simTrouver summary::after { content: '▾'; }
+#simTrouver[open] summary::after { content: '▴'; }
+#simTrouver .simBoutons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px 10px; }
 #simTrouver button { padding: 10px 8px; font-size: 13px; }
 #simTrouver .simExistant { background: #12402b; color: #2ee58c; }
 #simTrouver .simInconnu { background: #4a1f1f; color: #ffb3b3; }
@@ -487,8 +493,8 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   <button id="trouverRetour" aria-label="Accueil">←</button>
   <b>Trouver un article</b>
 </div>
-<div id="simTrouver">
-  <small>🧪 Simuler un scan</small>
+<details id="simTrouver">
+  <summary>🧪 Simuler un scan</summary>
   <div class="simBoutons">
     <button class="simExistant" data-cas="existant">✓ Produit existant</button>
     <button class="simInconnu" data-cas="inconnu">✕ Produit inconnu</button>
@@ -497,7 +503,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <button data-cas="averifier">⚠ Étiquette à vérifier</button>
     <button data-cas="hasard">🎲 Au hasard</button>
   </div>
-</div>
+</details>
 
 
 <div id="zoneCamera">
@@ -1739,13 +1745,17 @@ async function chercherProduit() {
   dernierMoment = Date.now();
   signalerCode(code);
 }
-// Un code-barres vient d'être lu (par la caméra ou par la simulation) : son, vibration, résultat
+// Un code-barres vient d'être lu (par la caméra ou par la simulation) : son, vibration, résultat.
+// La caméra se ferme pour laisser toute la place au résultat (ruban, tableau, schéma du magasin).
 function signalerCode(code) {
   const trouves = donnees.articles.filter(a => a.ean === code);
   bip(trouves.length ? SON.trouve : SON.inconnu);
   if (navigator.vibrate) navigator.vibrate(trouves.length ? [80, 60, 80] : 300);
+  if (flux) fermerCamera();
+  dernierCode = ''; // en rouvrant la caméra, on peut rescanner le même produit tout de suite
   dernierResultat = { code, trouves };
   afficherResultat();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function afficherResultat() {
@@ -3305,8 +3315,11 @@ $('btnSimulation').onclick = basculerSimulation;
 const ouvrirCloudReel = $('btnCloud').onclick;
 $('btnCloud').onclick = () => simulation
   ? toast('☁️ Cloud désactivé pendant la simulation', 'info') : ouvrirCloudReel();
-// Trouver : boutons de scan simulé
-document.querySelectorAll('#simTrouver [data-cas]').forEach(b => b.onclick = () => simulerScan(b.dataset.cas));
+// Trouver : boutons de scan simulé (le panneau se replie après le choix pour laisser voir le résultat)
+document.querySelectorAll('#simTrouver [data-cas]').forEach(b => b.onclick = () => {
+  $('simTrouver').open = false;
+  simulerScan(b.dataset.cas);
+});
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
