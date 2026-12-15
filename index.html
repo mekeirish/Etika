@@ -752,6 +752,32 @@ html.clair #expressNom { background: #eef1f5; }
   #impressionQr.seul { grid-template-columns: 1fr; }
   #impressionQr.seul img { max-width: 150mm; margin: 0 auto; }
 }
+/* Badge de prix (2e ligne de la barre Express) et fiche qui explique le calcul */
+#expressBarre { flex-wrap: wrap; row-gap: 0; }
+#expressSaut { order: 8; flex: 0 0 100%; height: 0; }
+#expressBarre #expressPrix {
+  order: 9; flex: 0 1 auto; min-width: 0; height: 30px; margin-top: 6px; padding: 0 14px; border-radius: 999px;
+  background: rgba(46, 229, 140, .16); color: #2ee58c; font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+#expressBarre #expressPrix.discret { padding: 0 11px; background: rgba(255, 255, 255, .08); color: #b9b3e8; }
+#prixFiche {
+  position: fixed; inset: 0; z-index: 7; display: flex; align-items: flex-end; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .6);
+}
+#prixFiche[hidden] { display: none; }
+#prixMontants { display: flex; gap: 10px; }
+#prixMontants div { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgba(46, 229, 140, .12); }
+#prixMontants b { color: #2ee58c; font-size: 26px; line-height: 1.1; }
+#prixMontants small { color: #93a1b3; font-size: 12px; }
+#prixExplic { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 0 0 18px; color: #c5cfdb; font-size: 14px; line-height: 1.4; }
+.prixInterrupteur { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #1a222d; color: #93a1b3; font-size: 14px; }
+.prixInterrupteur input { flex: none; width: 20px; height: 20px; accent-color: #6f5cff; }
+html.clair #expressBarre #expressPrix { background: rgba(15, 138, 87, .12); color: #0f8a57; }
+html.clair #expressBarre #expressPrix.discret { background: rgba(0, 0, 0, .07); color: #5d54a8; }
+html.clair #prixMontants b { color: #0f8a57; }
+html.clair #prixMontants small, html.clair .prixInterrupteur { color: #5b6878; }
+html.clair #prixExplic { color: #3a4656; }
+html.clair .prixInterrupteur { background: #eef1f5; }
 /* Mes magasins : une carte carrée par client, bordure selon l'abonnement */
 #magasins {
   position: fixed; inset: 0; z-index: 6; display: flex; padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
@@ -936,6 +962,8 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   </div>
   <button id="expressPlan" aria-label="Revenir au plan du magasin" hidden>🗺</button>
   <button id="expressSuite" class="principal"></button>
+  <span id="expressSaut"></span>
+  <button id="expressPrix" hidden></button>
 </div>
 <header>
 <button id="btnRetour" aria-label="Retour au plan du magasin">←</button>
@@ -1329,6 +1357,20 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <b>Service suspendu</b>
     <p><span id="serviceCoupeNom">Le plan de ce magasin</span> n’est plus disponible pour le moment.<br>Prévenez le responsable du magasin.</p>
     <button id="serviceReessayer">↻ Réessayer</button>
+  </div>
+</div>
+<div id="prixFiche" hidden>
+  <div class="aboCarte" role="dialog" aria-label="Détail du tarif">
+    <div class="expressTete">
+      <div><b>Tarif de ce plan</b><small id="prixDetail"></small></div>
+      <button id="prixFermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="prixMontants">
+      <div><b id="prixCreation"></b><small>à la création</small></div>
+      <div><b id="prixMois"></b><small>par mois</small></div>
+    </div>
+    <ul id="prixExplic"></ul>
+    <label class="prixInterrupteur"><input id="prixAfficher" type="checkbox"> Afficher le prix dans la barre violette</label>
   </div>
 </div>
 <div id="choixAjout" hidden>
@@ -4287,6 +4329,87 @@ function majExpress() {
   $('expressSuite').textContent = suite;
   $('expressSuite').disabled = etape === 'plan' && !rayons.length;
   $('expressPlan').hidden = etape === 'plan';
+  majPrixExpress(total);
+}
+// Grille tarifaire (estimation, France) : c'est ici, et seulement ici, qu'on modifie les prix.
+// Renvoie la tranche du plan, le prix de création, la mensualité et la tranche suivante (null si aucun tableau).
+function tarifExpress(tableaux) {
+  const tranches = [
+    { de: 1, a: 12, creation: 70, mois: 9 },
+    { de: 13, a: 30, creation: 70, parTableau: 6, depuis: 12, max: 180, mois: 12 },
+    { de: 31, a: 60, creation: 300, mois: 15 },
+    { de: 61, a: 100, creation: 450, mois: 19 },
+    { de: 101, a: 180, creation: 750, mois: 29 },
+    { de: 181, a: 250, creation: 1000, mois: 39 }
+  ];
+  const creation = (t, n) => t.parTableau ? Math.min(t.max, t.creation + t.parTableau * (n - t.depuis)) : t.creation;
+  if (!(tableaux > 0)) return null;
+  if (tableaux > 250) return { n: tableaux, devis: true, mois: 79 }; // au-delà : sur devis, abonnement à partir de 79 €
+  const i = tranches.findIndex(t => tableaux <= t.a), t = tranches[i], suivante = tranches[i + 1];
+  return {
+    n: tableaux, de: t.de, a: t.a, mois: t.mois, creation: creation(t, tableaux),
+    base: t.creation, parTableau: t.parTableau, depuis: t.depuis, max: t.max,
+    suivante: suivante && { de: suivante.de, a: suivante.a, creation: creation(suivante, suivante.de), mois: suivante.mois }
+  };
+}
+// Mensualité d'un magasin : celle saisie à la main dans sa fiche, sinon celle de la grille (selon son nombre de tableaux)
+function tarifMagasin(m) {
+  if (m.tarif) return m.tarif;
+  const t = tarifExpress(m.tableaux);
+  return t ? t.mois : 0;
+}
+// Interrupteur « afficher le prix dans la barre » : mémorisé sur ce téléphone
+function prixMasque() {
+  try {
+    return localStorage.getItem('etikaPrixMasque') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+// Badge de prix dans la barre Express : ce qu'on va encaisser pour le plan en cours (touchez-le pour le détail).
+// Prix masqué : il ne reste qu'un petit « € » discret, qui rouvre la fiche pour réafficher le prix.
+function majPrixExpress(tableaux) {
+  const badge = $('expressPrix'), t = tarifExpress(tableaux), masque = prixMasque();
+  badge.hidden = !t;
+  if (!t) return;
+  badge.dataset.tableaux = tableaux;
+  badge.classList.toggle('discret', masque);
+  badge.textContent = masque ? '€' : t.devis ? `Sur devis · dès ${t.mois} €/mois ›` : `💶 ${t.creation} € + ${t.mois} €/mois ›`;
+}
+// Fiche du tarif : les montants, puis pourquoi ils sont ce qu'ils sont (tranche, forfait, tranche suivante, options)
+function ouvrirPrix() {
+  const n = Number($('expressPrix').dataset.tableaux) || 0, t = tarifExpress(n);
+  if (!t) return;
+  const tab = k => pluriel(k, 'tableau').replace('tableaus', 'tableaux');
+  const lignes = [];
+  if (t.devis) {
+    lignes.push(`${tab(n)} : au-delà de 250 tableaux, la création se fait sur devis.`,
+      `Abonnement à partir de ${t.mois} €/mois, selon la taille du magasin.`);
+  } else {
+    lignes.push(`${tab(n)} dans ce plan : tranche de ${t.de} à ${t.a} tableaux.`);
+    lignes.push(t.parTableau
+      ? `Création : ${t.base} € + ${t.parTableau} € par tableau au-delà de ${t.depuis}, soit ${t.base} + ${t.parTableau} × ${n - t.depuis} = ${t.creation} € (plafond ${t.max} €).`
+      : `Création : forfait de ${t.creation} € pour cette tranche.`);
+    lignes.push(`Abonnement : ${t.mois} €/mois, premier mois offert. Payé à l’année : ${t.mois * 10} € (10 mois sur 12).`);
+    const encore = t.a - n;
+    lignes.push((encore > 0 ? `Encore ${tab(encore)} possibles sans changer de tranche.` : 'Un tableau de plus fait changer de tranche.')
+      + (t.suivante ? ` Ensuite : ${t.suivante.creation} € + ${t.suivante.mois} €/mois (tranche ${t.suivante.de}–${t.suivante.a}).`
+        : ' Au-delà de 250 tableaux : sur devis.'));
+  }
+  lignes.push('En option : affiche imprimée 10 € · visite de mise à jour 40 € (une par trimestre incluse à partir de 61 tableaux).');
+  lignes.push('La mensualité est reprise automatiquement dans « Mes magasins » (modifiable là-bas). Prix indicatifs, hors TVA.');
+  $('prixDetail').textContent = `${tab(n)} · ${pluriel(rayonsExpress().length, 'rayon')}`;
+  $('prixCreation').textContent = t.devis ? 'Devis' : t.creation + ' €';
+  $('prixMois').textContent = (t.devis ? 'dès ' : '') + t.mois + ' €';
+  const liste = $('prixExplic');
+  liste.textContent = '';
+  lignes.forEach(texte => {
+    const li = document.createElement('li');
+    li.textContent = texte;
+    liste.append(li);
+  });
+  $('prixAfficher').checked = !prixMasque();
+  $('prixFiche').hidden = false;
 }
 // Remet l'éditeur à zéro quand on change de jeu de données (Express ↔ vraies données)
 function remettreEditeur() {
@@ -4510,7 +4633,7 @@ function ouvrirMagasins() {
     const abo = etatAbo(m), ouvert = express && m.id === expressId;
     if (['actif', 'bientot', 'libre'].includes(abo.cle)) {
       actifs++;
-      total += m.tarif || 0;
+      total += tarifMagasin(m);
     }
     if (['bientot', 'expire'].includes(abo.cle)) aRenouveler++;
     const carte = document.createElement('div'), etape = document.createElement('span'), nom = document.createElement('b');
@@ -4523,7 +4646,7 @@ function ouvrirMagasins() {
     detail.textContent = `${pluriel(m.rayons, 'rayon')} · ${pluriel(m.tableaux, 'tableau').replace('tableaus', 'tableaux')}\n`
       + pluriel(m.etiquettes, 'étiquette');
     statut.className = 'statut ' + abo.cle;
-    statut.textContent = abo.court + (m.tarif && abo.cle !== 'brouillon' ? ` · ${m.tarif} €` : '');
+    statut.textContent = abo.court + (tarifMagasin(m) && abo.cle !== 'brouillon' ? ` · ${tarifMagasin(m)} €` : '');
     carte.onclick = () => ouvrirAbo(m.id);
     carte.append(etape, nom, detail, statut);
     liste.append(carte);
@@ -4699,6 +4822,7 @@ function ouvrirAbo(id) {
   $('aboSuspendre').textContent = m.suspendu ? '▶ Réactiver' : '⏸ Suspendre';
   $('aboSuspendre').classList.toggle('reactiver', m.suspendu);
   if (document.activeElement !== $('aboTarif')) $('aboTarif').value = m.tarif || '';
+  $('aboTarif').placeholder = String(((tarifExpress(m.tableaux) || {}).mois) || 0); // vide = tarif de la grille
   $('aboMagasin').hidden = false;
 }
 // Renouveler (« mois » / « an », à partir de la fin actuelle si elle n'est pas passée) ou suspendre / réactiver.
@@ -5117,7 +5241,7 @@ function montrerArticle(a) {
 // Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
 // sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
 function gererRetour() {
-  const fenetres = [['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
+  const fenetres = [['prixFiche', 'prixFermer'], ['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
     ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
@@ -6237,6 +6361,18 @@ $('aboSupprimer').onclick = () => doubleAppui($('aboSupprimer'), 'Confirmer : su
 });
 // Client : service suspendu
 $('serviceReessayer').onclick = importerPartageAuto;
+// Badge de prix de la barre Express : détail du calcul et interrupteur
+$('expressPrix').onclick = ouvrirPrix;
+$('prixFermer').onclick = () => $('prixFiche').hidden = true;
+$('prixFiche').onclick = e => {
+  if (e.target === $('prixFiche')) $('prixFiche').hidden = true; // toucher à côté ferme
+};
+$('prixAfficher').onchange = () => {
+  try {
+    localStorage.setItem('etikaPrixMasque', $('prixAfficher').checked ? '0' : '1');
+  } catch (e) {}
+  majPrixExpress(Number($('expressPrix').dataset.tableaux) || 0);
+};
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
