@@ -363,6 +363,32 @@ body.simulation[data-vue="trouver"] #simTrouver { display: block; }
 #simTrouver .simInconnu { background: #4a1f1f; color: #ffb3b3; }
 html.clair #simTrouver .simExistant { background: #dcf5e8; color: #0f8a57; }
 html.clair #simTrouver .simInconnu { background: #fde4e4; color: #a83b3b; }
+body:not(.gestion) #btnAllerEdition, body:not(.gestion) #btnCloud, body:not(.gestion) #btnReprendre,
+body:not(.gestion) #btnCsvAccueil, body:not(.gestion) #btnSimulation, body:not(.gestion) .lienRayon,
+body:not(.gestion) .liensGestion, body:not(.gestion) #cloudInvite, body:not(.gestion) #cloudConnecte { display: none !important; }
+body:not(.gestion) header, body:not(.gestion) .barreVue { padding-right: 60px; }
+#logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; transition: transform .25s; }
+#logo.appui { transform: scale(.9); }
+.liensGestion { display: flex; justify-content: center; gap: 18px; margin-top: 4px; }
+#acces {
+  position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(5, 8, 12, .8);
+}
+#acces[hidden] { display: none; }
+.carteAcces { width: 100%; max-width: 360px; padding: 18px; border-radius: 18px; background: #1a222d; }
+.carteAcces h2 { margin-bottom: 6px; font-size: 19px; }
+.carteAcces p { margin-bottom: 12px; color: #93a1b3; font-size: 13px; }
+.carteAcces input {
+  width: 100%; margin-bottom: 8px; padding: 14px; border: 1px solid #273241; border-radius: 12px;
+  background: #0b0f14; color: #fff; font-size: 22px; letter-spacing: .3em; text-align: center;
+}
+.carteAcces input:focus { outline: none; border-color: #2ee58c; }
+#accesMessage { min-height: 18px; margin-bottom: 8px; color: #ffb3b3; font-size: 13px; }
+.carteAcces .lien { display: block; margin: 0 auto 10px; }
+.carteAcces .actions { display: flex; gap: 8px; }
+html.clair .carteAcces { background: #fff; }
+html.clair .carteAcces input { border-color: #d5dce5; background: #f4f6f9; color: #17202b; }
+html.clair #accesMessage { color: #a83b3b; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -437,7 +463,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
 </header>
 <section id="accueil">
   <div class="marque">
-    <img class="logo" src="./icon.png" alt="Etika">
+    <img id="logo" class="logo" src="./icon.png" alt="Etika" draggable="false">
     <h1>Etika</h1>
     <p class="devise">Le plan de vos étiquettes</p>
     <p id="resume"></p>
@@ -453,6 +479,10 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   </button>
   <button id="btnReprendre" class="reprendre" hidden></button>
   <button id="btnCsvAccueil" class="lien">⤓ Exporter toutes les étiquettes (CSV)</button>
+  <div class="liensGestion">
+    <button id="btnChangerCode" class="lien">🔑 Changer le code</button>
+    <button id="btnDeconnexion" class="lien">🔒 Déconnexion</button>
+  </div>
 </section>
 <section id="ecranPlan">
   <div class="barreVue">
@@ -607,6 +637,20 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   <div class="actions"><button id="cloudImporter">Importer</button></div>
   <p id="cloudMessage"></p>
 </div>
+<div id="acces" hidden>
+  <div class="carteAcces">
+    <h2 id="accesTitre">🔒 Accès gestionnaire</h2>
+    <p id="accesAide"></p>
+    <input id="accesCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Code">
+    <input id="accesCode2" type="password" inputmode="numeric" autocomplete="off" placeholder="Confirmer le code" hidden>
+    <div id="accesMessage"></div>
+    <button id="accesOublie" class="lien" hidden>Code oublié ? Utiliser le mot de passe cloud</button>
+    <div class="actions">
+      <button id="accesAnnuler">Annuler</button>
+      <button id="accesValider" class="principal">Valider</button>
+    </div>
+  </div>
+</div>
 <div id="choixAjout" hidden>
   <div class="carteChoix">
     <b id="caTitre">Ajouter une étiquette</b>
@@ -700,6 +744,12 @@ function sauver() {
 let simulation = false;
 try {
   simulation = localStorage.getItem('etikaSimulation') === '1';
+} catch (e) {}
+// Mode gestion (édition, cloud, CSV) : ouvert par un appui long sur le logo + code gestionnaire.
+// Sinon, mode consultation (clients, intérimaires) : seulement « Trouver un article ».
+let gestion = false;
+try {
+  gestion = localStorage.getItem('etikaGestion') === '1';
 } catch (e) {}
 
 let audio = null;
@@ -2060,8 +2110,10 @@ function pluriel(n, mot) {
 function nouvelId() {
   return Math.max(0, ...donnees.espaces.flatMap(e => e.rayons), ...donnees.articles.map(a => a.rayon)) + 1;
 }
-// Change d'écran (la caméra se ferme quand on quitte un écran)
+// Change d'écran (la caméra se ferme quand on quitte un écran).
+// En mode consultation, les écrans d'édition sont fermés : retour à l'accueil.
 function allerA(nouvelle) {
+  if (!gestion && ['plan', 'rayon', 'magasin'].includes(nouvelle)) nouvelle = 'accueil';
   if (flux && nouvelle !== vue) fermerCamera();
   vue = nouvelle;
   document.body.dataset.vue = vue;
@@ -2982,9 +3034,12 @@ function lireCle(cle) {
     lecture.onerror = () => resolve(null);
   });
 }
-// neuve = true : exemple tout neuf ; sinon on reprend la simulation en cours (après un rechargement)
+// neuve = true : exemple tout neuf ; sinon on reprend la simulation en cours (après un rechargement).
+// Le code gestionnaire est conservé.
 async function chargerSimulation(neuve) {
+  const acces = donnees.acces;
   donnees = (!neuve && await lireCle('simulation')) || donneesSimulation();
+  donnees.acces = donnees.acces || acces;
   completer();
   sauver();
 }
@@ -3054,6 +3109,82 @@ function simulerScan(cas) {
   signalerCode(code);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+// Passe en mode gestion (oui = true) ou consultation, mémorisé sur ce téléphone
+function changerGestion(oui) {
+  gestion = oui;
+  try {
+    localStorage.setItem('etikaGestion', oui ? '1' : '');
+  } catch (e) {}
+  document.body.classList.toggle('gestion', gestion);
+}
+// Le code n'est jamais enregistré en clair : seulement son empreinte (SHA-256 avec un sel)
+async function empreinteCode(code, sel) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sel + ':' + code));
+  return [...new Uint8Array(hash)].map(o => o.toString(16).padStart(2, '0')).join('');
+}
+// Fenêtre du code : « entrer » ou « creer » ; après 5 erreurs, 30 s d'attente
+let modeAcces = 'entrer', essais = { n: 0, jusqua: 0 };
+// Ouvre la fenêtre du code. changer = true : définir un nouveau code (déjà connecté)
+function ouvrirAcces(changer) {
+  modeAcces = changer || !donnees.acces ? 'creer' : 'entrer';
+  const creer = modeAcces === 'creer';
+  $('accesTitre').textContent = creer
+    ? (changer ? '🔑 Nouveau code gestionnaire' : '🔑 Créer le code gestionnaire') : '🔒 Accès gestionnaire';
+  $('accesAide').textContent = creer
+    ? 'De 4 à 8 chiffres. Il protège l’édition et voyage avec la sauvegarde et le partage : '
+      + 'les téléphones qui importent votre plan restent en consultation.'
+    : 'Entrez le code pour accéder à l’édition.';
+  $('accesCode2').hidden = !creer;
+  $('accesOublie').hidden = creer || !donnees.cloud;
+  $('accesCode').setAttribute('inputmode', 'numeric');
+  $('accesCode').placeholder = 'Code';
+  $('accesCode').value = '';
+  $('accesCode2').value = '';
+  $('accesMessage').textContent = '';
+  $('acces').hidden = false;
+  $('accesCode').focus();
+}
+async function validerAcces() {
+  const code = $('accesCode').value.trim(), message = t => $('accesMessage').textContent = t;
+  if (modeAcces === 'creer') {
+    if (!/^\d{4,8}$/.test(code)) return message('Le code doit faire de 4 à 8 chiffres');
+    if (code !== $('accesCode2').value.trim()) return message('Les deux codes ne sont pas identiques');
+    const sel = [...crypto.getRandomValues(new Uint8Array(8))].map(o => o.toString(16).padStart(2, '0')).join('');
+    donnees.acces = { sel, hash: await empreinteCode(code, sel) };
+    sauver();
+    $('acces').hidden = true;
+    changerGestion(true);
+    afficherAccueil();
+    toast('🔑 Code enregistré · mode gestion activé', 'info');
+    return;
+  }
+  if (Date.now() < essais.jusqua) {
+    return message(`Trop d’essais : patientez ${Math.ceil((essais.jusqua - Date.now()) / 1000)} s`);
+  }
+  const bon = await empreinteCode(code, donnees.acces.sel) === donnees.acces.hash
+    || !!donnees.cloud && code === donnees.cloud.mdp; // secours : mot de passe du compte cloud
+  if (!bon) {
+    essais.n++;
+    if (essais.n >= 5) essais = { n: 0, jusqua: Date.now() + 30000 };
+    $('accesCode').value = '';
+    if (navigator.vibrate) navigator.vibrate(200);
+    return message('Code incorrect');
+  }
+  essais.n = 0;
+  $('acces').hidden = true;
+  changerGestion(true);
+  afficherAccueil();
+  toast('🔓 Mode gestion activé', 'info');
+}
+// Retour au mode consultation (la simulation éventuelle est arrêtée : retour aux vraies données)
+async function deconnecterGestion() {
+  if (simulation) await basculerSimulation();
+  if (flux) fermerCamera();
+  $('cloud').hidden = true;
+  changerGestion(false);
+  allerA('accueil');
+  toast('🔒 Mode consultation : seulement « Trouver un article »', 'info');
+}
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
   const a = {
@@ -3068,12 +3199,13 @@ const ETIKA_API = 'https://etika-worker.mmm1747lb.workers.dev';
 function dateCourte(ms) {
   return new Date(ms).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
-// Données à sauvegarder (sans identifiants ni infos temporaires), compressées en gzip, avec leur empreinte
+// Données à sauvegarder (sans identifiants ni infos temporaires), compressées en gzip, avec leur empreinte.
+// Le code gestionnaire (chiffré) voyage avec : les téléphones qui importent restent en consultation.
 async function paquetCloud() {
-  const { espaces, noms, lignes, tableaux, plan } = donnees;
+  const { espaces, noms, lignes, tableaux, plan, acces } = donnees;
   const articles = donnees.articles.filter(a => !a.enLecture && !a.nouveau)
     .map(({ votes, pos, session, ...a }) => a);
-  const texte = JSON.stringify({ v: 1, espaces, noms, lignes, tableaux, plan, articles });
+  const texte = JSON.stringify({ v: 1, espaces, noms, lignes, tableaux, plan, acces, articles });
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
   const empreinte = [...new Uint8Array(hash)].slice(0, 12).map(o => o.toString(16).padStart(2, '0')).join('');
   if (!window.CompressionStream) return { corps: texte, format: 'json', empreinte };
@@ -3095,16 +3227,20 @@ async function appelCloud(chemin, options = {}) {
   }
   return reponse;
 }
-// Décompresse et applique des données reçues (elles remplacent celles du téléphone)
+// Décompresse et applique des données reçues (elles remplacent celles du téléphone).
+// Si le code gestionnaire reçu est différent, le téléphone repasse en mode consultation.
 async function lirePaquet(reponse) {
   const flot = reponse.headers.get('X-Format') === 'gzip'
     ? reponse.body.pipeThrough(new DecompressionStream('gzip')) : reponse.body;
   const paquet = JSON.parse(await new Response(flot).text());
   if (!paquet.espaces || !paquet.espaces.length) throw new Error('Sauvegarde illisible');
+  const ancienCode = donnees.acces && donnees.acces.hash;
   Object.assign(donnees, {
     espaces: paquet.espaces, noms: paquet.noms || {}, lignes: paquet.lignes || {},
-    tableaux: paquet.tableaux || {}, articles: paquet.articles || [], plan: paquet.plan || null
+    tableaux: paquet.tableaux || {}, articles: paquet.articles || [], plan: paquet.plan || null,
+    acces: paquet.acces || donnees.acces
   });
+  if (paquet.acces && paquet.acces.hash !== ancienCode) changerGestion(false);
   donnees.espace = donnees.espaces[0].id;
   donnees.rayon = donnees.espaces[0].rayons[0] || nouvelId();
   if (!espaceDe(donnees.rayon)) donnees.espaces[0].rayons.push(donnees.rayon);
@@ -3320,6 +3456,38 @@ document.querySelectorAll('#simTrouver [data-cas]').forEach(b => b.onclick = () 
   $('simTrouver').open = false;
   simulerScan(b.dataset.cas);
 });
+changerGestion(gestion);
+// Appui long (0,7 s) sur le logo : connexion, ou déconnexion si on est déjà en mode gestion
+let minuteurLogo = null;
+$('logo').onpointerdown = () => {
+  $('logo').classList.add('appui');
+  minuteurLogo = setTimeout(() => {
+    $('logo').classList.remove('appui');
+    if (navigator.vibrate) navigator.vibrate(40);
+    if (gestion) deconnecterGestion();
+    else ouvrirAcces(false);
+  }, 700);
+};
+['pointerup', 'pointerleave', 'pointercancel'].forEach(type => $('logo').addEventListener(type, () => {
+  clearTimeout(minuteurLogo);
+  $('logo').classList.remove('appui');
+}));
+$('logo').oncontextmenu = e => e.preventDefault();
+$('btnDeconnexion').onclick = deconnecterGestion;
+$('btnChangerCode').onclick = () => simulation
+  ? toast('Quittez la simulation pour changer le code', 'info') : ouvrirAcces(true);
+$('accesAnnuler').onclick = () => $('acces').hidden = true;
+$('accesValider').onclick = validerAcces;
+[$('accesCode'), $('accesCode2')].forEach(champ => champ.onkeydown = e => {
+  if (e.key === 'Enter') validerAcces();
+});
+// Code oublié : le clavier passe en lettres pour taper le mot de passe du compte cloud
+$('accesOublie').onclick = () => {
+  $('accesCode').setAttribute('inputmode', 'text');
+  $('accesCode').placeholder = 'Mot de passe cloud';
+  $('accesCode').value = '';
+  $('accesCode').focus();
+};
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
