@@ -1,5 +1,5 @@
 const PREFIX="Etika-";
-const CACHE="Etika-v1797350983543";
+const CACHE="Etika-v1797355167239";
 const ASSETS=['./','./index.html','./manifest.json','./icon.png','./icon-192.png'];
 const TIMEOUT=4000;
 self.addEventListener('install',e=>{
