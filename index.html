@@ -389,6 +389,21 @@ body:not(.gestion) header, body:not(.gestion) .barreVue { padding-right: 60px; }
 html.clair .carteAcces { background: #fff; }
 html.clair .carteAcces input { border-color: #d5dce5; background: #f4f6f9; color: #17202b; }
 html.clair #accesMessage { color: #a83b3b; }
+#btnQr { width: 100%; margin-top: 4px; }
+body.scan #btnQr { display: none; }
+#panneauQr {
+  position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(5, 8, 12, .85);
+}
+#panneauQr[hidden] { display: none; }
+.carteQr { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 16px; border-radius: 18px; background: #1a222d; }
+.carteQr h2 { margin-bottom: 10px; font-size: 19px; }
+#imageQr { display: block; width: 100%; max-width: 300px; margin: 0 auto 10px; border-radius: 12px; }
+#imageQr[hidden] { display: none; }
+#texteQr { margin-bottom: 12px; color: #93a1b3; font-size: 13px; text-align: center; }
+.carteQr .actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.carteQr .lien { display: block; width: 100%; }
+html.clair .carteQr { background: #fff; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -568,6 +583,7 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
     <summary id="resumeListe">🏷 Étiquettes</summary>
     <ul id="liste"></ul>
   </details>
+  <button id="btnQr">▦ QR code du magasin pour ce rayon</button>
 <div class="zoneDanger">
   <button id="btnSupprTableau">🗑 Supprimer ce tableau</button>
   <button id="btnSupprRayon">🗑 Supprimer ce rayon</button>
@@ -649,6 +665,18 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
       <button id="accesAnnuler">Annuler</button>
       <button id="accesValider" class="principal">Valider</button>
     </div>
+  </div>
+</div>
+<div id="panneauQr" hidden>
+  <div class="carteQr">
+    <h2>▦ QR code du magasin</h2>
+    <img id="imageQr" alt="QR code du magasin" hidden>
+    <p id="texteQr"></p>
+    <div class="actions">
+      <button id="qrTelecharger">⤓ Télécharger</button>
+      <button id="qrEnvoyer" class="principal">📤 Envoyer</button>
+    </div>
+    <button id="qrFermer" class="lien">Fermer</button>
   </div>
 </div>
 <div id="choixAjout" hidden>
@@ -3185,6 +3213,130 @@ async function deconnecterGestion() {
   allerA('accueil');
   toast('🔒 Mode consultation : seulement « Trouver un article »', 'info');
 }
+// Générateur de QR code, chargé seulement au premier QR demandé
+const QR_BIBLIOTHEQUE = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+let qrCourant = null;
+function chargerQr() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise((ok, echec) => {
+    const script = document.createElement('script');
+    script.src = QR_BIBLIOTHEQUE;
+    script.onload = ok;
+    script.onerror = () => echec(new Error('Générateur de QR introuvable (connexion internet ?)'));
+    document.head.append(script);
+  });
+}
+// Affichette prête à imprimer : QR code + « Etika · Scannez pour trouver vos produits » + emplacement
+function dessinerAfficheQr(lien, emplacement) {
+  const qr = qrcode(0, 'M');
+  qr.addData(lien);
+  qr.make();
+  const n = qr.getModuleCount(), m = Math.floor(600 / (n + 8)), cote = m * (n + 8);
+  const toile = document.createElement('canvas');
+  toile.width = cote;
+  toile.height = cote + 190;
+  const ctx = toile.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, toile.width, toile.height);
+  ctx.fillStyle = '#000';
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) if (qr.isDark(y, x)) ctx.fillRect((x + 4) * m, (y + 4) * m, m, m);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1f9d63';
+  ctx.font = 'bold 52px system-ui, sans-serif';
+  ctx.fillText('Etika', cote / 2, cote + 40);
+  ctx.fillStyle = '#17202b';
+  ctx.font = '600 28px system-ui, sans-serif';
+  ctx.fillText('Scannez pour trouver vos produits', cote / 2, cote + 95);
+  ctx.fillStyle = '#5b6878';
+  ctx.font = '24px system-ui, sans-serif';
+  ctx.fillText(`📍 ${emplacement}`, cote / 2, cote + 145);
+  return toile;
+}
+// QR code du rayon : il contient le lien de partage du magasin (le plan en ligne est d'abord mis à jour)
+async function ouvrirQr() {
+  if (simulation) {
+    toast('🧪 QR indisponible en simulation (pas de cloud)', 'info');
+    return;
+  }
+  const c = donnees.cloud;
+  if (!c || !c.partage) {
+    toast('Créez d’abord un compte dans « Sauvegarde et partage »', 'info');
+    return;
+  }
+  const r = donnees.rayon;
+  qrCourant = null;
+  $('imageQr').hidden = true;
+  $('texteQr').textContent = 'Mise à jour du plan en ligne…';
+  $('panneauQr').hidden = false;
+  let note = '';
+  try {
+    await sauverCloud();
+  } catch (e) {
+    note = `⚠ Plan en ligne pas à jour (${e.message}) : sauvegardez dès que possible. `;
+  }
+  try {
+    await chargerQr();
+  } catch (e) {
+    $('texteQr').textContent = '⚠ ' + e.message;
+    return;
+  }
+  const toile = dessinerAfficheQr(lienPartage(), `${nomEspace(espaceDe(r))} · ${nomRayon(r)}`);
+  const nomFichier = nomRayon(r).normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  qrCourant = { toile, nom: `etika-qr-${nomFichier || 'rayon'}.png` };
+  $('imageQr').src = toile.toDataURL('image/png');
+  $('imageQr').hidden = false;
+  $('texteQr').textContent = note + `À coller dans le rayon « ${nomRayon(r)} ». Le client scanne avec son appareil photo :`
+    + ' Etika s’ouvre avec le plan du magasin, puis il scanne un produit pour le trouver.';
+}
+function telechargerQr() {
+  if (!qrCourant) return;
+  const lien = document.createElement('a');
+  lien.href = qrCourant.toile.toDataURL('image/png');
+  lien.download = qrCourant.nom;
+  lien.click();
+}
+// Partage de l'image (WhatsApp, mail, imprimante…) ; sinon téléchargement
+async function envoyerQr() {
+  if (!qrCourant) return;
+  const blob = await new Promise(ok => qrCourant.toile.toBlob(ok, 'image/png'));
+  const fichier = new File([blob], qrCourant.nom, { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      await navigator.share({ files: [fichier], title: 'QR code Etika', text: 'Scannez pour trouver vos produits : ' + lienPartage() });
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return; // partage annulé
+  }
+  telechargerQr();
+}
+// Téléphone en consultation ouvert par un QR code (ou déjà abonné à un magasin) :
+// le plan se charge / se met à jour tout seul, sans rien toucher
+async function importerPartageAuto() {
+  if (gestion || simulation) return;
+  const code = (codeRecu || '').trim().toLowerCase() || donnees.source;
+  if (!code || !navigator.onLine) return;
+  const nouveau = code !== donnees.source;
+  $('cloud').hidden = true;
+  if (nouveau) toast('Chargement du plan du magasin…', 'info');
+  try {
+    await lirePaquet(await appelCloud('/partage/' + code));
+    donnees.source = code;
+    sauver();
+    if (nouveau) {
+      allerA('trouver');
+      toast('✓ Plan du magasin chargé : scannez un produit pour le trouver', 'info');
+    } else if (vue === 'accueil') {
+      afficherAccueil();
+    }
+  } catch (e) {
+    if (!nouveau) return; // pas de réseau : on garde le plan déjà chargé
+    toast('⚠ Plan non chargé : ' + e.message, 'info');
+    $('cloud').hidden = false;
+  }
+}
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
   const a = {
@@ -3488,6 +3640,10 @@ $('accesOublie').onclick = () => {
   $('accesCode').value = '';
   $('accesCode').focus();
 };
+$('btnQr').onclick = ouvrirQr;
+$('qrTelecharger').onclick = telechargerQr;
+$('qrEnvoyer').onclick = envoyerQr;
+$('qrFermer').onclick = () => $('panneauQr').hidden = true;
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
@@ -3669,6 +3825,7 @@ ouvrirBase()
   .then(() => {
     appliquerSimulation();
     allerA('accueil');
+    importerPartageAuto(); // client venu par un QR code : le plan du magasin se charge tout seul
   });
 </script>
 <!-- mastercode:modules:start -->
