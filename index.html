@@ -535,6 +535,67 @@ html.clair #guide { border-color: #d5dce5; background: #fff; }
 html.clair .barreGuide { background: #e3e8ef; }
 html.clair .etapeGuide.prochaine { background: #dcf5e8; color: #0f8a57; }
 html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
+#modaleClient {
+  position: fixed; inset: 0; z-index: 6; display: flex;
+  padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .75); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+#modaleClient[hidden] { display: none; }
+.mcCarte {
+  flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px;
+  border-radius: 22px; background: #10151c; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); animation: mcApparait .25s ease-out;
+}
+@keyframes mcApparait { from { transform: translateY(24px) scale(.98); opacity: 0; } }
+.mcTete { display: flex; gap: 8px; align-items: flex-start; }
+.mcEtiquette {
+  flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; background: #f1f1ec; color: #111;
+  box-shadow: inset 0 0 0 1px #d6d6cf, 0 4px 14px rgba(0, 0, 0, .3);
+}
+.mcEtiquette b {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-size: 16px; line-height: 1.2; text-transform: uppercase;
+}
+.mcEtiquette small { display: block; margin-top: 2px; color: #555; font-size: 12px; }
+.mcPrix { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.mcPrix span { font-size: 30px; font-weight: 900; letter-spacing: -.02em; }
+.mcPrix span.sansPrix { font-size: 15px; font-weight: 700; color: #555; }
+#mcFermer { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+#mcLieu b { display: block; color: #2ee58c; font-size: 16px; }
+#mcLieu small { display: block; margin-top: 2px; color: #c4cfdb; font-size: 13px; }
+#mcAutres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #93a1b3; font-size: 12px; }
+#mcAutres:empty { display: none; }
+#mcAutres button { padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+#mcAutres button.actif { background: #2ee58c; color: #062b1a; }
+#mcTableau { flex: none; width: 100%; height: 22vh; max-height: 180px; }
+.mcPlanTete { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #93a1b3; font-size: 12px; }
+#mcRecentrer { flex: none; padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+.mcPlanZone { position: relative; flex: 1; min-height: 120px; overflow: hidden; border-radius: 14px; background: #05080c; }
+#mcPlan { display: block; width: 100%; height: 100%; touch-action: none; }
+#mcHorsPlan {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 16px; color: #c4cfdb; text-align: center;
+}
+#mcHorsPlan[hidden] { display: none; }
+#mcScanner { flex: none; padding: 14px; border-radius: 14px; font-size: 16px; }
+#modaleClient.inconnu #mcTableau, #modaleClient.inconnu .mcPlanTete, #modaleClient.inconnu .mcPlanZone { display: none; }
+#modaleClient.inconnu .mcCarte { flex: 1 1 auto; align-self: center; }
+.mcTab { fill: none; stroke: #4b5869; stroke-width: 1.5; }
+.mcTabActif { fill: #ffd166; }
+.mcEntonnoir { fill: #ffd166; fill-opacity: .1; }
+.mcPanneau { fill: #1a222d; stroke: #ffd166; stroke-opacity: .5; stroke-width: 1.5; }
+.mcEtagere { stroke: #4b5869; stroke-width: 3; stroke-linecap: round; }
+.mcPoint { fill: #6b7a8c; }
+.mcCible { fill: #ffd166; stroke: #fff; stroke-width: 2; }
+.mcHalo { fill: #ffd166; }
+html.clair .mcCarte { background: #fff; }
+html.clair .mcPlanZone { background: #dfe5ec; }
+html.clair #mcLieu b { color: #0f8a57; }
+html.clair #mcLieu small { color: #3d4957; }
+html.clair #mcHorsPlan { color: #3d4957; }
+html.clair .mcPanneau { fill: #f4f6f9; }
+html.clair .mcEtagere, html.clair .mcTab { stroke: #c4cdd8; }
+html.clair .mcPoint { fill: #b8c2ce; }
+html.clair .mcCible { stroke: #17202b; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -889,6 +950,30 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   <p class="aide">Pincez pour zoomer · glissez pour vous déplacer</p>
 </div>
 <div id="impressionQr"></div>
+<div id="modaleClient" hidden>
+  <div class="mcCarte" role="dialog" aria-label="Emplacement du produit">
+    <div class="mcTete">
+      <div class="mcEtiquette">
+        <b id="mcNom"></b>
+        <small id="mcDetail"></small>
+        <div class="mcPrix"><span id="mcPrix"></span><small id="mcUnitaire"></small></div>
+      </div>
+      <button id="mcFermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="mcLieu"></div>
+    <div id="mcAutres"></div>
+    <svg id="mcTableau" aria-hidden="true"></svg>
+    <div class="mcPlanTete">
+      <span id="mcPlanTitre">Plan du magasin · pincez pour zoomer</span>
+      <button id="mcRecentrer">◎ Recentrer</button>
+    </div>
+    <div class="mcPlanZone">
+      <svg id="mcPlan"></svg>
+      <p id="mcHorsPlan" hidden></p>
+    </div>
+    <button id="mcScanner" class="principal">📷 Scanner un autre produit</button>
+  </div>
+</div>
 <div id="choixAjout" hidden>
   <div class="carteChoix">
     <b id="caTitre">Ajouter une étiquette</b>
@@ -2048,6 +2133,7 @@ async function chercherProduit() {
 }
 // Un code-barres vient d'être lu (par la caméra ou par la simulation) : son, vibration, résultat.
 // La caméra se ferme pour laisser toute la place au résultat (ruban, tableau, schéma du magasin).
+// En consultation (client), le résultat s'ouvre dans une fiche qui tient sur un seul écran.
 function signalerCode(code) {
   const trouves = donnees.articles.filter(a => a.ean === code);
   bip(trouves.length ? SON.trouve : SON.inconnu);
@@ -2057,6 +2143,7 @@ function signalerCode(code) {
   dernierResultat = { code, trouves };
   afficherResultat();
   document.body.classList.add('aResultat');
+  if (!gestion) ouvrirModaleClient(); // client : fiche simple sur un seul écran
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -3770,12 +3857,13 @@ function montrerArticle(a) {
   dernierResultat = { code: a.ean || '—', trouves, choisi: a };
   afficherResultat();
   document.body.classList.add('aResultat');
+  if (!gestion) ouvrirModaleClient();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 // Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
 // sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
 function gererRetour() {
-  const fenetres = [['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
+  const fenetres = [['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
     ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
@@ -4084,6 +4172,168 @@ function afficherGuide() {
     bouton.onclick = action;
     guide.append(bouton);
   });
+}
+// Fiche client : zone visible du plan et ce qu'il montre (produit, « Vous êtes ici »)
+const modalePlan = { vue: null, options: {} };
+// 1 → « 1re » / « 1er », 2 → « 2e »…
+function ordinal(n, feminin) {
+  return n === 1 ? (feminin ? '1re' : '1er') : n + 'e';
+}
+// Zone du plan cadrée sur le rayon du produit (et sur la position du client), aux proportions du dessin
+function vueAutour(svg, a, ici) {
+  const cases = casesRayon(a.rayon);
+  if (ici) cases.push(...casesRayon(ici));
+  const xs = cases.map(c => c[0]), ys = cases.map(c => c[1]);
+  const b = svg.getBoundingClientRect(), rapport = b.width / Math.max(1, b.height);
+  const zone = { x: Math.min(...xs) - 2, y: Math.min(...ys) - 2, l: Math.max(...xs) - Math.min(...xs) + 5, h: Math.max(...ys) - Math.min(...ys) + 5 };
+  const l = Math.max(zone.l, zone.h * rapport, 8) * CASE, h = l / rapport;
+  // On reste sur le magasin : pas de grand vide autour quand la vue dépasse ses bords
+  const borner = (centre, taille, total) => taille >= total ? (total - taille) / 2
+    : Math.min(Math.max(centre - taille / 2, -CASE), total - taille + CASE);
+  const plan = donnees.plan;
+  return {
+    x: borner((zone.x + zone.l / 2) * CASE, l, plan.l * CASE), y: borner((zone.y + zone.h / 2) * CASE, h, plan.h * CASE), l, h
+  };
+}
+// Fiche client : les tableaux du rayon en petit (gauche → droite), et le bon tableau « agrandi » dessous,
+// avec ses étagères et un point par produit ; le produit cherché clignote en jaune. Rien n'est cliquable.
+function dessinerTableauClient(svg, a) {
+  const r = a.rayon, n = nbTableaux(r), nL = nbLignes(r, a.tableau), L = 360, H = 190;
+  svg.setAttribute('viewBox', `0 0 ${L} ${H}`);
+  svg.textContent = '';
+  const ecart = 3, w = (L - 20 - ecart * (n - 1)) / n, haut = 44;
+  for (let i = 0; i < n; i++) {
+    svgEl(svg, 'rect', {
+      x: 10 + i * (w + ecart), y: 4, width: w, height: 16, rx: 3, class: i + 1 === a.tableau ? 'mcTabActif' : 'mcTab'
+    });
+  }
+  // Effet de zoom du petit tableau vers le grand
+  const xa = 10 + (a.tableau - 1) * (w + ecart);
+  svgEl(svg, 'polygon', { points: `${xa},20 ${xa + w},20 ${L - 10},${haut} 10,${haut}`, class: 'mcEntonnoir' });
+  svgEl(svg, 'rect', { x: 10, y: haut, width: L - 20, height: H - haut - 4, rx: 10, class: 'mcPanneau' });
+  const pas = (H - haut - 12) / nL;
+  for (let l = 1; l <= nL; l++) {
+    const y = haut + 4 + l * pas, produits = etiquettesDe(r, a.tableau, l);
+    svgEl(svg, 'line', { x1: 20, x2: L - 20, y1: y, y2: y, class: 'mcEtagere' });
+    produits.forEach((p, j) => {
+      const cx = 26 + (j + .5) * (L - 52) / produits.length, cy = y - Math.min(pas * .42, 13);
+      if (p !== a) {
+        svgEl(svg, 'circle', { cx, cy, r: 4.5, class: 'mcPoint' });
+        return;
+      }
+      const halo = svgEl(svg, 'circle', { cx, cy, r: 9, class: 'mcHalo', 'fill-opacity': .35 });
+      svgEl(halo, 'animate', { attributeName: 'r', values: '8;16;8', dur: '1.4s', repeatCount: 'indefinite' });
+      svgEl(halo, 'animate', { attributeName: 'fill-opacity', values: '.45;0;.45', dur: '1.4s', repeatCount: 'indefinite' });
+      svgEl(svg, 'circle', { cx, cy, r: 8, class: 'mcCible' });
+    });
+  }
+}
+// Fiche client (consultation) : l'étiquette en haut, le tableau au milieu, le plan zoomable en bas.
+// Tout tient sur un écran ; seul le plan se manipule.
+function ouvrirModaleClient() {
+  const res = dernierResultat, modale = $('modaleClient');
+  if (!res) return;
+  const { code, trouves, choisi } = res, lieu = $('mcLieu'), autres = $('mcAutres');
+  const texte = (balise, contenu, parent) => {
+    const e = document.createElement(balise);
+    e.textContent = contenu;
+    parent.append(e);
+    return e;
+  };
+  modale.hidden = false;
+  modale.classList.toggle('inconnu', !trouves.length);
+  lieu.textContent = '';
+  autres.textContent = '';
+  if (!trouves.length) {
+    $('mcNom').textContent = '😕 Produit introuvable';
+    $('mcDetail').textContent = code && code !== '—' ? `Code ${code}` : '';
+    $('mcPrix').textContent = '';
+    $('mcUnitaire').textContent = '';
+    texte('small', 'Ce produit n’est pas encore dans le plan du magasin. Un vendeur pourra vous aider.', lieu);
+    return;
+  }
+  const a = trouves.includes(choisi) ? choisi : trouves[0];
+  const surLigne = etiquettesDe(a.rayon, a.tableau, a.ligne), place = surLigne.indexOf(a) + 1;
+  // L'étiquette, comme en rayon
+  $('mcNom').textContent = a.nom || 'Produit';
+  $('mcDetail').textContent = [a.marque, a.format].filter(Boolean).join(' · ');
+  $('mcPrix').textContent = a.prix ? `${Number(a.prix).toFixed(2).replace('.', ',')} €` : 'Prix affiché en rayon';
+  $('mcPrix').className = a.prix ? '' : 'sansPrix';
+  $('mcUnitaire').textContent = a.prix ? (a.unitaire || '').replace('.', ',') : '';
+  // L'emplacement, en mots simples
+  texte('b', `📍 ${nomEspace(espaceDe(a.rayon))} › ${nomRayon(a.rayon)}`, lieu);
+  texte('small', `Tableau ${a.tableau} sur ${nbTableaux(a.rayon)} · ${ordinal(a.ligne, true)} étagère en partant du haut · `
+    + `${ordinal(place)} produit depuis la gauche`, lieu);
+  // Même produit à plusieurs endroits : on passe de l'un à l'autre
+  if (trouves.length > 1) {
+    texte('span', 'Aussi en :', autres);
+    trouves.forEach(x => {
+      const puce = texte('button', `${nomRayon(x.rayon)} · T${x.tableau}`, autres);
+      if (x === a) puce.className = 'actif';
+      puce.onclick = () => {
+        dernierResultat.choisi = x;
+        afficherResultat();
+        ouvrirModaleClient();
+      };
+    });
+  }
+  dessinerTableauClient($('mcTableau'), a);
+  // Le plan : cadré sur le produit (et le chemin depuis « Vous êtes ici »)
+  const surSchema = !!donnees.plan.rayons[a.rayon], ici = iciActuel();
+  $('mcHorsPlan').hidden = surSchema;
+  $('mcPlan').style.visibility = surSchema ? '' : 'hidden';
+  $('mcRecentrer').hidden = !surSchema;
+  $('mcPlanTitre').textContent = !surSchema ? 'Plan du magasin'
+    : ici && ici !== a.rayon ? '🚶 Suivez le chemin vert' : 'Plan du magasin · pincez pour zoomer';
+  if (!surSchema) {
+    $('mcHorsPlan').textContent = `Ce rayon n’est pas encore sur le plan : cherchez l’espace « ${nomEspace(espaceDe(a.rayon))} ».`;
+    return;
+  }
+  Object.assign(modalePlan, { vue: vueAutour($('mcPlan'), a, ici), options: { cible: a, ici } });
+  dessinerModalePlan();
+}
+function dessinerModalePlan() {
+  dessinerMagasin($('mcPlan'), { ...modalePlan.options, vue: modalePlan.vue });
+}
+// Plan de la fiche client : un doigt = déplacer, deux doigts = zoomer
+function brancherZoomModale() {
+  const svg = $('mcPlan'), doigts = new Map();
+  let depart = null;
+  const echelle = () => modalePlan.vue.l / svg.getBoundingClientRect().width;
+  const commencer = () => {
+    const points = [...doigts.values()];
+    depart = points.length ? {
+      vue: { ...modalePlan.vue }, k: echelle(), points,
+      d: points.length === 2 ? Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]) : 0
+    } : null;
+  };
+  svg.onpointerdown = e => {
+    if (!modalePlan.vue) return;
+    svg.setPointerCapture(e.pointerId);
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    commencer();
+  };
+  svg.onpointermove = e => {
+    if (!doigts.has(e.pointerId) || !depart) return;
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    const points = [...doigts.values()], v = depart.vue, b = svg.getBoundingClientRect();
+    if (points.length === 1 && depart.points.length === 1) {
+      modalePlan.vue = { ...v, x: v.x - (points[0][0] - depart.points[0][0]) * depart.k, y: v.y - (points[0][1] - depart.points[0][1]) * depart.k };
+    } else if (points.length === 2 && depart.d) {
+      const d = Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]);
+      const f = Math.min(4, Math.max(.25, depart.d / Math.max(10, d)));
+      const mx = (depart.points[0][0] + depart.points[1][0]) / 2 - b.left, my = (depart.points[0][1] + depart.points[1][1]) / 2 - b.top;
+      const px = v.x + mx * depart.k, py = v.y + my * depart.k;
+      modalePlan.vue = { x: px - (px - v.x) * f, y: py - (py - v.y) * f, l: v.l * f, h: v.h * f };
+    }
+    dessinerModalePlan();
+  };
+  const fin = e => {
+    doigts.delete(e.pointerId);
+    commencer();
+  };
+  svg.onpointerup = fin;
+  svg.onpointercancel = fin;
 }
 // Saisie à la main : on choisit d'abord l'emplacement, puis la fiche s'ouvre pour la remplir
 function ajouterEtiquetteManuelle(l) {
@@ -4525,6 +4775,22 @@ $('qrEnvoyer').addEventListener('click', qrFait);
 window.addEventListener('beforeprint', () => {
   if ($('impressionQr').children.length) qrFait();
 });
+$('mcFermer').onclick = () => $('modaleClient').hidden = true;
+$('mcScanner').onclick = () => {
+  $('modaleClient').hidden = true;
+  $('btnRescanner').click();
+};
+$('mcRecentrer').onclick = () => {
+  const { cible, ici } = modalePlan.options;
+  if (!cible) return;
+  modalePlan.vue = vueAutour($('mcPlan'), cible, ici);
+  dessinerModalePlan();
+};
+// Toucher le fond flouté ferme la fiche
+$('modaleClient').addEventListener('click', e => {
+  if (e.target.id === 'modaleClient') $('modaleClient').hidden = true;
+});
+brancherZoomModale();
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
