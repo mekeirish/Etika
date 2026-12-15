@@ -752,7 +752,7 @@ html.clair #expressNom { background: #eef1f5; }
   #impressionQr.seul { grid-template-columns: 1fr; }
   #impressionQr.seul img { max-width: 150mm; margin: 0 auto; }
 }
-/* Mes magasins : une carte carrée par client */
+/* Mes magasins : une carte carrée par client, bordure selon l'abonnement */
 #magasins {
   position: fixed; inset: 0; z-index: 6; display: flex; padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
   background: rgba(5, 8, 12, .8); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -770,6 +770,8 @@ html.clair #expressNom { background: #eef1f5; }
   position: relative; display: flex; flex-direction: column; gap: 4px; aspect-ratio: 1; min-width: 0; padding: 12px;
   border-radius: 18px; background: #17202b; text-align: left; box-shadow: inset 0 0 0 1px #243041; cursor: pointer;
 }
+.carteMagasin.bientot { box-shadow: inset 0 0 0 2px #f5a524; }
+.carteMagasin.expire, .carteMagasin.suspendu { box-shadow: inset 0 0 0 2px #e5484d; }
 .carteMagasin.ouvert { box-shadow: inset 0 0 0 2px #8b7bff; }
 .carteMagasin .etape {
   align-self: flex-start; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -781,22 +783,24 @@ html.clair #expressNom { background: #eef1f5; }
   margin-top: 4px; font-size: 16px; line-height: 1.2;
 }
 .carteMagasin small { color: #93a1b3; font-size: 12px; line-height: 1.35; white-space: pre-line; }
-.carteMagasin .bas { margin-top: auto; }
-.carteMagasin .suppr {
-  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, .06); font-size: 13px;
-}
-.carteMagasin .suppr.confirmer {
-  width: auto; padding: 0 10px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; z-index: 1;
-}
+.carteMagasin .statut { margin-top: auto; font-weight: 700; }
+.statut::before { content: '● '; }
+.statut.actif, .statut.libre { color: #2ee58c; }
+.statut.bientot { color: #f5a524; }
+.statut.expire, .statut.suspendu { color: #ff6b70; }
+.statut.brouillon { color: #93a1b3; }
 #magasinsQuitter[hidden] { display: none; }
 html.clair .magasinsNouveau input { background: #eef1f5; }
 html.clair .carteMagasin { background: #f6f7fb; box-shadow: inset 0 0 0 1px #e3e8ef; }
+html.clair .carteMagasin.bientot { box-shadow: inset 0 0 0 2px #f5a524; }
+html.clair .carteMagasin.expire, html.clair .carteMagasin.suspendu { box-shadow: inset 0 0 0 2px #e5484d; }
 html.clair .carteMagasin.ouvert { box-shadow: inset 0 0 0 2px #6f5cff; }
 html.clair .carteMagasin .etape { color: #5d54a8; }
 html.clair .carteMagasin .etape.fin { color: #0f8a57; }
 html.clair .carteMagasin small, html.clair #magasinsListe p { color: #5b6878; }
-html.clair .carteMagasin .suppr { background: rgba(0, 0, 0, .06); }
+html.clair .statut.actif, html.clair .statut.libre { color: #0f8a57; }
+html.clair .statut.bientot { color: #b26a00; }
+html.clair .statut.expire, html.clair .statut.suspendu { color: #d13438; }
 /* Code de secours (écran du QR) et liens « Retrouver » / « Envoyer mes codes » */
 #expressSecours {
   display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px;
@@ -815,6 +819,48 @@ html.clair .carteMagasin .suppr { background: rgba(0, 0, 0, .06); }
 html.clair #expressSecours { background: #fff8e6; box-shadow: inset 0 0 0 1px #f0d28a; }
 html.clair #expressSecours small { color: #9a6700; }
 html.clair .magasinsLiens button { color: #5b6878; }
+/* Fiche abonnement d'un magasin (monte du bas) et écran « Service suspendu » côté client */
+#aboMagasin {
+  position: fixed; inset: 0; z-index: 7; display: flex; align-items: flex-end; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .6);
+}
+#aboMagasin[hidden], #aboActions[hidden], #serviceCoupe[hidden] { display: none; }
+.aboCarte {
+  flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 24px;
+  background: #10151c; box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); animation: mcApparait .2s ease-out;
+}
+#aboActions { display: flex; flex-direction: column; gap: 8px; }
+#aboEtat { padding: 12px 14px; border-radius: 14px; font-weight: 700; line-height: 1.35; background: rgba(147, 161, 179, .1); }
+#aboEtat.actif, #aboEtat.libre { background: rgba(46, 229, 140, .12); color: #2ee58c; }
+#aboEtat.bientot { background: rgba(245, 165, 36, .14); color: #f5a524; }
+#aboEtat.expire, #aboEtat.suspendu { background: rgba(229, 72, 77, .14); color: #ff6b70; }
+#aboMois, #aboAn { background: #1f9d63; color: #fff; }
+#aboSuspendre.reactiver { background: #1f9d63; color: #fff; }
+.aboTarif {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px;
+  border-radius: 12px; background: #1a222d; color: #93a1b3; font-size: 13px;
+}
+.aboTarif input { width: 52px; padding: 10px 4px; border: 0; background: none; color: inherit; font-size: 16px; font-weight: 700; text-align: right; }
+.aboTarif input { color: #e8edf3; }
+#aboSupprimer { align-self: center; color: #93a1b3; font-size: 13px; }
+#aboSupprimer.confirmer { color: #ff6b70; }
+#serviceCoupe {
+  position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: #0b0f14; text-align: center;
+}
+#serviceCoupe div { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 320px; }
+#serviceCoupe .coupeIcone { font-size: 56px; font-style: normal; line-height: 1; }
+#serviceCoupe b { font-size: 22px; }
+#serviceCoupe p { margin: 0; color: #93a1b3; line-height: 1.5; }
+#serviceCoupe button { margin-top: 8px; padding: 12px 22px; }
+html.clair .aboCarte { background: #fff; }
+html.clair .aboTarif { background: #eef1f5; color: #5b6878; }
+html.clair .aboTarif input { color: #17202b; }
+html.clair #aboEtat.actif, html.clair #aboEtat.libre { color: #0f8a57; }
+html.clair #aboEtat.bientot { color: #b26a00; }
+html.clair #aboEtat.expire, html.clair #aboEtat.suspendu { color: #d13438; }
+html.clair #serviceCoupe { background: #f4f6f9; }
+html.clair #serviceCoupe p, html.clair #aboSupprimer { color: #5b6878; }
 #blocListe { margin: 8px 0; }
 #blocListe summary {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px;
@@ -1251,6 +1297,38 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
       <button id="magasinsCodes" class="lien">📋 Envoyer mes codes</button>
     </div>
     <button id="magasinsQuitter" hidden>↩ Revenir à mes données</button>
+  </div>
+</div>
+<div id="aboMagasin" hidden>
+  <div class="aboCarte" role="dialog" aria-label="Abonnement du magasin">
+    <div class="expressTete">
+      <div><b id="aboNom"></b><small id="aboDetail"></small></div>
+      <button id="aboFermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="aboEtat"></div>
+    <div id="aboActions">
+      <div class="expressActions">
+        <button id="aboMois" class="principal">＋1 mois</button>
+        <button id="aboAn" class="principal">＋1 an</button>
+      </div>
+      <div class="expressActions">
+        <button id="aboSuspendre"></button>
+        <label class="aboTarif">Tarif <input id="aboTarif" type="number" inputmode="decimal" min="0" step="1" placeholder="0"> €/mois</label>
+      </div>
+    </div>
+    <div class="expressActions">
+      <button id="aboOuvrir">✏️ Ouvrir le plan</button>
+      <button id="aboCode">🔑 Copier le code</button>
+    </div>
+    <button id="aboSupprimer" class="lien">🗑 Supprimer de ce téléphone</button>
+  </div>
+</div>
+<div id="serviceCoupe" hidden>
+  <div>
+    <i class="coupeIcone">🔒</i>
+    <b>Service suspendu</b>
+    <p><span id="serviceCoupeNom">Le plan de ce magasin</span> n’est plus disponible pour le moment.<br>Prévenez le responsable du magasin.</p>
+    <button id="serviceReessayer">↻ Réessayer</button>
   </div>
 </div>
 <div id="choixAjout" hidden>
@@ -4233,12 +4311,14 @@ async function chargerExpress(id = expressId) {
   completer();
   sauver();
 }
-// Appui long sur « Trouver un article » : ouvre « Mes magasins ». Les vraies données restent intactes.
+// Appui long sur « Trouver un article » : ouvre « Mes magasins » (le poste de contrôle).
+// Les vraies données restent intactes.
 async function demarrerExpress() {
   if (flux) fermerCamera();
   if (simulation) await basculerSimulation();
   await chargerListeMagasins();
   ouvrirMagasins();
+  actualiserAbonnements();
 }
 // Revient à l'écran de l'étape en cours
 function expressReprendre() {
@@ -4338,7 +4418,7 @@ async function ouvrirExpressFin() {
     if (!donnees.cloud) {
       const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
       const mdp = Array.from(crypto.getRandomValues(new Uint8Array(14)), o => alphabet[o % alphabet.length]).join('');
-      await creerCompteCloud(mdp);
+      await creerCompteCloud(mdp, 30); // premier mois offert
     }
     await sauverCloud(true);
     await chargerQr();
@@ -4385,12 +4465,13 @@ async function chargerListeMagasins() {
 function enregistrerListeMagasins() {
   if (base) base.transaction('etat', 'readwrite').objectStore('etat').put(magasinsExpress, 'expressMagasins');
 }
-// Résumé d'un magasin pour sa carte (sans ouvrir ses données)
+// Résumé d'un magasin pour sa carte (sans ouvrir ses données).
+// L'abonnement (fin, suspendu, tarif) vit dans la fiche : il est gardé d'une mise à jour à l'autre.
 function ficheMagasin(id, d) {
   const rayons = d.espaces.flatMap(e => e.rayons).filter(r => d.plan && d.plan.rayons[r]);
   const tableaux = r => Math.max((d.tableaux && d.tableaux[r]) || 1,
     ...d.articles.filter(a => a.rayon === r).map(a => a.tableau));
-  const ancienne = magasinsExpress.find(m => m.id === id);
+  const ancienne = magasinsExpress.find(m => m.id === id) || {};
   return {
     id,
     nom: d.magasin || '',
@@ -4399,7 +4480,10 @@ function ficheMagasin(id, d) {
     tableaux: rayons.reduce((s, r) => s + tableaux(r), 0),
     etiquettes: d.articles.filter(a => !a.enLecture).length,
     compte: d.cloud ? d.cloud.compte : '',
-    cree: ancienne ? ancienne.cree : Date.now(),
+    fin: ancienne.fin || (d.cloud && d.cloud.fin) || 0,
+    suspendu: !!ancienne.suspendu,
+    tarif: ancienne.tarif || 0,
+    cree: ancienne.cree || Date.now(),
     maj: Date.now()
   };
 }
@@ -4410,7 +4494,8 @@ function majFicheMagasin() {
   else magasinsExpress.push(fiche);
   enregistrerListeMagasins();
 }
-// Fenêtre « Mes magasins » : une carte carrée par client, le plus récent en premier
+// Poste de contrôle « Mes magasins » : une carte carrée par client (étape, taille, abonnement).
+// En haut : clients actifs, total par mois, abonnements à renouveler.
 function ouvrirMagasins() {
   const liste = $('magasinsListe'), tries = [...magasinsExpress].sort((a, b) => b.maj - a.maj);
   const etapes = { plan: '1/3 · Plan', remplir: '2/3 · Remplissage', fin: '✓ QR prêt' };
@@ -4420,33 +4505,33 @@ function ouvrirMagasins() {
     vide.textContent = 'Aucun magasin pour l’instant. Écrivez le nom du client ci-dessus, puis touchez « ＋ Créer ».';
     liste.append(vide);
   }
+  let actifs = 0, total = 0, aRenouveler = 0;
   tries.forEach(m => {
-    const ouvert = express && m.id === expressId;
+    const abo = etatAbo(m), ouvert = express && m.id === expressId;
+    if (['actif', 'bientot', 'libre'].includes(abo.cle)) {
+      actifs++;
+      total += m.tarif || 0;
+    }
+    if (['bientot', 'expire'].includes(abo.cle)) aRenouveler++;
     const carte = document.createElement('div'), etape = document.createElement('span'), nom = document.createElement('b');
-    const detail = document.createElement('small'), date = document.createElement('small'), suppr = document.createElement('button');
-    carte.className = 'carteMagasin' + (ouvert ? ' ouvert' : '');
+    const detail = document.createElement('small'), statut = document.createElement('small');
+    carte.className = `carteMagasin ${abo.cle}` + (ouvert ? ' ouvert' : '');
     carte.setAttribute('role', 'button');
     etape.className = 'etape' + (m.etape === 'fin' ? ' fin' : '');
     etape.textContent = etapes[m.etape] || etapes.plan;
     nom.textContent = m.nom || 'Magasin sans nom';
     detail.textContent = `${pluriel(m.rayons, 'rayon')} · ${pluriel(m.tableaux, 'tableau').replace('tableaus', 'tableaux')}\n`
       + pluriel(m.etiquettes, 'étiquette');
-    date.className = 'bas';
-    date.textContent = (ouvert ? 'Ouvert · ' : 'Modifié le ')
-      + new Date(m.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-    suppr.className = 'suppr';
-    suppr.textContent = '🗑';
-    suppr.setAttribute('aria-label', 'Supprimer ce magasin');
-    suppr.onclick = e => {
-      e.stopPropagation();
-      doubleAppui(suppr, 'Supprimer ?', () => supprimerMagasin(m.id));
-    };
-    carte.onclick = () => ouvrirMagasinExpress(m.id);
-    carte.append(etape, nom, detail, date, suppr);
+    statut.className = 'statut ' + abo.cle;
+    statut.textContent = abo.court + (m.tarif && abo.cle !== 'brouillon' ? ` · ${m.tarif} €` : '');
+    carte.onclick = () => ouvrirAbo(m.id);
+    carte.append(etape, nom, detail, statut);
     liste.append(carte);
   });
   $('magasinsResume').textContent = tries.length
-    ? `${pluriel(tries.length, 'magasin')} · touchez une carte pour l’ouvrir` : 'Vos plans Express, un par client';
+    ? `${actifs} actif${actifs > 1 ? 's' : ''} sur ${tries.length} · ${total} €/mois`
+      + (aRenouveler ? ` · ⚠ ${aRenouveler} à renouveler` : '')
+    : 'Vos plans Express, un par client';
   $('magasinsQuitter').hidden = !express;
   $('magasins').hidden = false;
 }
@@ -4557,6 +4642,99 @@ async function envoyerCodesSecours() {
     if (e.name === 'AbortError') return; // partage annulé
   }
   copierTexte(texte, `✓ ${pluriel(lignes.length, 'code')} copié${lignes.length > 1 ? 's' : ''}`);
+}
+// État de l'abonnement d'un magasin : clé (pour les couleurs), texte court (carte) et long (fiche)
+function etatAbo(m) {
+  if (!m.compte) return { cle: 'brouillon', court: 'Pas encore publié', long: 'Pas encore publié : terminez le plan pour créer le QR code.' };
+  if (m.suspendu) return { cle: 'suspendu', court: 'Suspendu', long: '⏸ Suspendu : le QR affiche « Service suspendu ».' };
+  if (!m.fin) return { cle: 'libre', court: 'Sans échéance', long: 'Sans échéance : le service ne s’arrête jamais.' };
+  const reste = Math.ceil((m.fin - Date.now()) / 864e5), date = dateJour(m.fin);
+  if (reste <= 0) return { cle: 'expire', court: 'Expiré', long: `Expiré depuis le ${date} : le QR est coupé.` };
+  if (reste <= 7) {
+    return { cle: 'bientot', court: `${pluriel(reste, 'jour')} restant${reste > 1 ? 's' : ''}`, long: `Expire le ${date}, dans ${pluriel(reste, 'jour')}.` };
+  }
+  return { cle: 'actif', court: `Jusqu’au ${date}`, long: `✓ Actif jusqu’au ${date}.` };
+}
+// « 15 janv. » (avec l'année si ce n'est pas l'année en cours)
+function dateJour(temps) {
+  const date = new Date(temps);
+  return date.toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'short', year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
+  });
+}
+// Données complètes d'un magasin Express (celui ouvert, ou lu sur le téléphone)
+function dataMagasin(id) {
+  return express && id === expressId ? donnees : lireCle('express:' + id);
+}
+// Relit l'état réel de chaque abonnement sur le Worker (une petite requête par magasin publié)
+async function actualiserAbonnements() {
+  if (!navigator.onLine) return;
+  await Promise.all(magasinsExpress.filter(m => m.compte).map(async m => {
+    try {
+      const d = await dataMagasin(m.id), c = d && d.cloud;
+      if (!c) return;
+      const etat = await (await appelCloud('/etat/' + c.compte, { headers: { 'X-Mdp': c.mdp } })).json();
+      m.fin = etat.fin || 0;
+      m.suspendu = !!etat.suspendu;
+    } catch (e) {} // hors ligne ou ancien Worker : on garde ce qui est connu
+  }));
+  enregistrerListeMagasins();
+  if (!$('magasins').hidden) ouvrirMagasins();
+  if (!$('aboMagasin').hidden) ouvrirAbo(aboCourant);
+}
+// Fiche d'un magasin : état de l'abonnement, renouveler, suspendre, tarif, ouvrir le plan
+let aboCourant = 0;
+function ouvrirAbo(id) {
+  const m = magasinsExpress.find(x => x.id === id);
+  if (!m) return;
+  aboCourant = id;
+  const abo = etatAbo(m);
+  $('aboNom').textContent = m.nom || 'Magasin sans nom';
+  $('aboDetail').textContent = `${pluriel(m.rayons, 'rayon')} · ${pluriel(m.tableaux, 'tableau').replace('tableaus', 'tableaux')} · `
+    + pluriel(m.etiquettes, 'étiquette');
+  $('aboEtat').className = abo.cle;
+  $('aboEtat').textContent = abo.long;
+  $('aboActions').hidden = !m.compte;
+  $('aboCode').hidden = !m.compte;
+  $('aboSuspendre').textContent = m.suspendu ? '▶ Réactiver' : '⏸ Suspendre';
+  $('aboSuspendre').classList.toggle('reactiver', m.suspendu);
+  if (document.activeElement !== $('aboTarif')) $('aboTarif').value = m.tarif || '';
+  $('aboMagasin').hidden = false;
+}
+// Renouveler (« mois » / « an », à partir de la fin actuelle si elle n'est pas passée) ou suspendre / réactiver.
+// Renouveler réactive aussi un magasin suspendu.
+async function changerAbo(quoi) {
+  const id = aboCourant, m = magasinsExpress.find(x => x.id === id);
+  const d = m && await dataMagasin(id), c = d && d.cloud;
+  if (!c) return;
+  let demande;
+  if (quoi === 'suspendre') {
+    demande = { suspendu: !m.suspendu };
+  } else {
+    const fin = new Date(Math.max(Date.now(), m.fin || 0));
+    if (quoi === 'an') fin.setFullYear(fin.getFullYear() + 1);
+    else fin.setMonth(fin.getMonth() + 1);
+    demande = { fin: fin.getTime(), suspendu: false };
+  }
+  const boutons = [$('aboMois'), $('aboAn'), $('aboSuspendre')];
+  boutons.forEach(b => b.disabled = true);
+  try {
+    const reponse = await appelCloud('/abonnement/' + c.compte, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mdp': c.mdp }, body: JSON.stringify(demande)
+    });
+    const etat = await reponse.json();
+    m.fin = etat.fin || 0;
+    m.suspendu = !!etat.suspendu;
+    enregistrerListeMagasins();
+    ouvrirMagasins();
+    ouvrirAbo(id);
+    toast(quoi === 'suspendre' ? (m.suspendu ? '⏸ Service suspendu : le QR est coupé' : '▶ Service réactivé')
+      : `✓ Renouvelé jusqu’au ${dateJour(m.fin)}`, 'info');
+  } catch (e) {
+    toast('⚠ ' + (e.statut === 404 ? 'Worker pas encore mis à jour' : e.message), 'info');
+  } finally {
+    boutons.forEach(b => b.disabled = false);
+  }
 }
 // Simulation : fait comme si la caméra venait de lire un code-barres, selon le cas choisi
 function simulerScan(cas) {
@@ -4791,16 +4969,18 @@ async function envoyerQr() {
 // Téléphone en consultation ouvert par un QR code (ou déjà abonné à un magasin) :
 // le plan se charge / se met à jour tout seul, sans rien toucher.
 // Le rayon du QR scanné est retenu pour « Vous êtes ici ».
+// Service suspendu ou expiré : le plan est retiré du téléphone et un écran l'explique.
 async function importerPartageAuto() {
   if (gestion || simulation) return;
   const code = (codeRecu || '').trim().toLowerCase() || donnees.source;
   if (!code) return;
+  $('serviceCoupe').hidden = !donnees.suspendu;
   const nouveau = code !== donnees.source;
   const retenirIci = () => {
     if (codeRecu && iciRecu) donnees.ici = { r: iciRecu, t: Date.now() };
   };
   if (!navigator.onLine) {
-    if (!nouveau && codeRecu) { // hors connexion, mais plan déjà chargé : on montre quand même où l'on est
+    if (!nouveau && codeRecu && !donnees.suspendu) { // hors connexion, mais plan déjà chargé : on montre quand même où l'on est
       retenirIci();
       sauver();
       allerA('trouver');
@@ -4812,6 +4992,8 @@ async function importerPartageAuto() {
   try {
     await lirePaquet(await appelCloud('/partage/' + code));
     donnees.source = code;
+    delete donnees.suspendu;
+    $('serviceCoupe').hidden = true;
     retenirIci();
     sauver();
     if (codeRecu) {
@@ -4822,10 +5004,27 @@ async function importerPartageAuto() {
       afficherAccueil();
     }
   } catch (e) {
+    if (e.statut === 402) return couperService(code);
     if (!nouveau) return; // pas de réseau : on garde le plan déjà chargé
     toast('⚠ Plan non chargé : ' + e.message, 'info');
     $('cloud').hidden = false;
   }
+}
+// Abonnement du magasin arrêté : on retire le plan de ce téléphone (on garde seulement le lien du QR,
+// pour que tout revienne seul dès que le service est renouvelé)
+function couperService(code) {
+  const magasin = code === donnees.source ? donnees.magasin : ''; // nom inconnu si ce QR n'avait jamais été chargé
+  donnees = {
+    rayon: 1, tableau: 1, ligne: 1, lignes: {}, tableaux: {}, noms: {}, articles: [],
+    espace: 1, espaces: [{ id: 1, nom: '', rayons: [1] }], magasin, source: code, suspendu: true
+  };
+  completer();
+  sauver();
+  if (flux) fermerCamera();
+  $('modaleClient').hidden = true;
+  allerA('accueil');
+  $('serviceCoupeNom').textContent = magasin ? `Le plan de « ${magasin} »` : 'Le plan de ce magasin';
+  $('serviceCoupe').hidden = false;
 }
 // Étiquette déjà connue, relue : si son prix a changé, on la met à jour (avec « Annuler »).
 // Prix confirmé par le calcul format × prix unitaire : mis à jour ; sinon : marquée « à vérifier ».
@@ -4918,7 +5117,7 @@ function montrerArticle(a) {
 // Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
 // sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
 function gererRetour() {
-  const fenetres = [['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
+  const fenetres = [['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
     ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
@@ -5456,7 +5655,7 @@ async function paquetCloud() {
   const flot = new Blob([texte]).stream().pipeThrough(new CompressionStream('gzip'));
   return { corps: await new Response(flot).arrayBuffer(), format: 'gzip', empreinte };
 }
-// Requête au Worker ; en cas d'erreur, son message est renvoyé
+// Requête au Worker ; en cas d'erreur, son message est renvoyé (avec le code HTTP dans « statut »)
 async function appelCloud(chemin, options = {}) {
   let reponse;
   try {
@@ -5467,7 +5666,9 @@ async function appelCloud(chemin, options = {}) {
   if (!reponse.ok) {
     let message = 'Erreur ' + reponse.status;
     try { message = (await reponse.json()).erreur || message; } catch (e) {}
-    throw new Error(message);
+    const erreur = new Error(message);
+    erreur.statut = reponse.status;
+    throw erreur;
   }
   return reponse;
 }
@@ -5530,13 +5731,14 @@ async function sauverCloud(forcer) {
   sauver();
   return 'ok';
 }
-// Crée un compte en ligne pour les données ouvertes (Réglages ou Express) et l'enregistre
-async function creerCompteCloud(mdp) {
+// Crée un compte en ligne pour les données ouvertes (Réglages ou Express) et l'enregistre.
+// jours : durée du service offert (Express) ; sans lui, pas d'échéance (vos propres données).
+async function creerCompteCloud(mdp, jours) {
   const reponse = await appelCloud('/creer', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mdp })
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mdp, jours })
   });
-  const { compte, partage } = await reponse.json();
-  donnees.cloud = { compte, mdp, partage, empreinte: '', derniere: 0 };
+  const { compte, partage, fin } = await reponse.json();
+  donnees.cloud = { compte, mdp, partage, empreinte: '', derniere: 0, fin: fin || 0 };
   sauver();
   return compte;
 }
@@ -6005,6 +6207,36 @@ $('magasinCode').onkeydown = e => {
   if (e.key === 'Enter') retrouverMagasin();
 };
 $('magasinsCodes').onclick = envoyerCodesSecours;
+// Fiche abonnement d'un magasin
+$('aboFermer').onclick = () => $('aboMagasin').hidden = true;
+$('aboMagasin').onclick = e => {
+  if (e.target === $('aboMagasin')) $('aboMagasin').hidden = true; // toucher à côté ferme
+};
+$('aboMois').onclick = () => changerAbo('mois');
+$('aboAn').onclick = () => changerAbo('an');
+$('aboSuspendre').onclick = () => changerAbo('suspendre');
+$('aboTarif').onchange = () => {
+  const m = magasinsExpress.find(x => x.id === aboCourant);
+  if (!m) return;
+  m.tarif = Math.max(0, Math.round(Number($('aboTarif').value.replace(',', '.')) || 0));
+  enregistrerListeMagasins();
+  ouvrirMagasins();
+  ouvrirAbo(aboCourant);
+};
+$('aboOuvrir').onclick = () => {
+  $('aboMagasin').hidden = true;
+  ouvrirMagasinExpress(aboCourant);
+};
+$('aboCode').onclick = async () => {
+  const d = await dataMagasin(aboCourant);
+  copierTexte(codeSecours(d && d.cloud), '✓ Code de secours copié');
+};
+$('aboSupprimer').onclick = () => doubleAppui($('aboSupprimer'), 'Confirmer : supprimer de ce téléphone', () => {
+  $('aboMagasin').hidden = true;
+  supprimerMagasin(aboCourant);
+});
+// Client : service suspendu
+$('serviceReessayer').onclick = importerPartageAuto;
 
 // Ruban du rayon : tous ses tableaux de gauche à droite, en miniature, avec leurs lignes et étiquettes.
 // actif = tableau affiché dessous (vert) ; cible = étiquette recherchée (jaune) ; clic = choisir un tableau.
