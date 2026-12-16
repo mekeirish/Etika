@@ -926,6 +926,190 @@ html.clair #zoneEspaces.destination h3 { color: #0f8a57; }
   width: 100%; display: block; background: #0b0f14; border-radius: 12px; margin-bottom: 8px;
 }
 .num { color: #93a1b3; font-weight: 400; }
+/* ===== Style client : accueil, recherche, zone de scan, fiche du produit =====
+   Surcharge seulement l'apparence (aucune logique). Les couleurs passent par des variables,
+   ce qui donne le thème clair sans règles en double. */
+body {
+  --cl-vert: #2ee58c; --cl-carte: #1a222d; --cl-bord: rgba(255, 255, 255, .09);
+  --cl-doux: #93a1b3; --cl-texte: #eef2f7; --cl-ombre: rgba(0, 0, 0, .38);
+  --cl-halo: rgba(46, 229, 140, .14); --cl-fond: #10151c;
+}
+html.clair body {
+  --cl-vert: #12b072; --cl-carte: #fff; --cl-bord: rgba(20, 30, 45, .1);
+  --cl-doux: #5b6878; --cl-texte: #17202b; --cl-ombre: rgba(20, 30, 45, .16);
+  --cl-halo: rgba(18, 176, 114, .15); --cl-fond: #f4f6f9;
+}
+
+/* --- Boutons : retour tactile doux sur tout ce que le client touche --- */
+#accueil .grosBouton, #btnCamera, #btnRescanner, #mcScanner, #btnReglages, #barreTrouver button {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .14s ease, box-shadow .2s ease, filter .2s ease;
+}
+#accueil .grosBouton:active, #btnCamera:active, #btnRescanner:active, #mcScanner:active, #btnReglages:active,
+#barreTrouver button:active { transform: scale(.96); filter: brightness(1.07); }
+
+/* --- Accueil du client --- */
+body:not(.gestion)[data-vue="accueil"], body[data-vue="trouver"] {
+  background: radial-gradient(120% 52% at 50% 0%, var(--cl-halo), transparent 64%), var(--cl-fond);
+}
+body:not(.gestion) .marque .logo {
+  width: 112px; height: 112px; border-radius: 30px;
+  box-shadow: 0 14px 34px var(--cl-ombre), 0 0 0 7px var(--cl-halo);
+}
+body:not(.gestion) .marque h1 { margin-top: 14px; font-size: 32px; letter-spacing: -.02em; }
+body:not(.gestion) .marque .devise { margin-top: 6px; font-size: 15px; }
+body:not(.gestion) #btnAllerTrouver {
+  position: relative; grid-template-columns: 64px 1fr 22px; column-gap: 14px; padding: 22px 18px 22px 16px;
+  border-radius: 30px; background: linear-gradient(135deg, #2ee58c 0%, #17a96a 100%); color: #04281a;
+  box-shadow: 0 18px 36px rgba(31, 157, 99, .38), inset 0 1px 0 rgba(255, 255, 255, .38);
+}
+body:not(.gestion) #btnAllerTrouver span {
+  width: 60px; height: 60px; line-height: 60px; font-size: 29px; border-radius: 50%;
+  background: rgba(255, 255, 255, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+}
+body:not(.gestion) #btnAllerTrouver b { font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+body:not(.gestion) #btnAllerTrouver small { margin-top: 2px; font-size: 13.5px; line-height: 1.3; opacity: .78; }
+body:not(.gestion) #btnAllerTrouver::after {
+  content: "›"; grid-row: 1 / span 2; grid-column: 3; font-size: 36px; font-weight: 300; line-height: 1; opacity: .65;
+}
+body:not(.gestion) #btnReglages {
+  align-self: center; padding: 10px 22px; border: 1px solid var(--cl-bord); border-radius: 999px;
+  background: var(--cl-carte); color: var(--cl-doux); font-size: 14px;
+}
+#accueilVide {
+  padding: 22px 18px 20px; border: 1.5px dashed var(--cl-bord); border-radius: 26px;
+  background: var(--cl-carte); color: var(--cl-doux); box-shadow: 0 10px 26px var(--cl-ombre);
+}
+#accueilVide::before {
+  content: "▦"; display: block; width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 22px;
+  background: var(--cl-halo); color: var(--cl-vert); font-size: 36px; line-height: 68px;
+}
+#accueilVide b { color: var(--cl-texte); font-size: 19px; }
+html.clair #accueilVide { background: var(--cl-carte); color: var(--cl-doux); }
+
+/* --- Écran « Trouver un article » --- */
+#barreTrouver { padding: calc(10px + env(safe-area-inset-top)) 60px 8px 14px; }
+#barreTrouver b { font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+#barreTrouver button {
+  width: 44px; height: 44px; padding: 0; border: 1px solid var(--cl-bord); border-radius: 50%;
+  background: var(--cl-carte); color: var(--cl-texte); box-shadow: 0 4px 12px var(--cl-ombre);
+}
+body[data-vue="trouver"] #rechercheTrouver { margin: 6px 14px 14px; }
+#champRecherche {
+  height: 54px; padding: 0 20px; border: 1.5px solid var(--cl-bord); border-radius: 999px;
+  background: var(--cl-carte); color: var(--cl-texte); font-size: 16.5px; box-shadow: 0 6px 18px var(--cl-ombre);
+}
+#champRecherche:focus { border-color: var(--cl-vert); box-shadow: 0 0 0 5px var(--cl-halo), 0 6px 18px var(--cl-ombre); }
+#suggestions { padding: 6px; border: 1px solid var(--cl-bord); border-radius: 24px; background: var(--cl-carte); }
+#suggestions button { padding: 12px 14px; border-radius: 18px; color: var(--cl-texte); }
+#suggestions b { font-size: 16px; }
+#suggestions small { margin-top: 1px; color: var(--cl-doux); font-size: 12.5px; }
+
+/* Les boutons du bas : une carte de scan quand la caméra est fermée, une pastille quand elle est ouverte */
+body[data-vue="trouver"] > .actions { padding: 0 14px 12px; gap: 10px; }
+body[data-vue="trouver"] #btnCapture { display: none; }
+
+/* Caméra fermée : grande carte « viseur » à toucher pour scanner */
+body[data-vue="trouver"]:not(.aResultat) #btnCamera {
+  position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+  flex: 1; height: clamp(250px, 44vh, 400px); padding: 0 20px 24px; border-radius: 34px;
+  color: #fff; font-size: 20px; font-weight: 800; letter-spacing: .01em;
+  background:
+    linear-gradient(90deg, transparent, rgba(46, 229, 140, .95) 30%, #c9ffe6 50%, rgba(46, 229, 140, .95) 70%, transparent) 50% 40px / 56% 3px no-repeat,
+    radial-gradient(70% 55% at 50% 40%, rgba(46, 229, 140, .22), transparent 72%),
+    linear-gradient(180deg, #1c2733, #0d1319);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), 0 20px 44px var(--cl-ombre);
+  animation: clLaserCarte 2.4s ease-in-out infinite alternate;
+}
+@keyframes clLaserCarte {
+  from { background-position: 50% 40px, 0 0, 0 0; }
+  to { background-position: 50% calc(100% - 112px), 0 0, 0 0; }
+}
+/* Les quatre coins du viseur */
+body[data-vue="trouver"]:not(.aResultat) #btnCamera::before, body[data-vue="trouver"] #zoneCamera::before {
+  content: ""; position: absolute; inset: 20px 20px 62px; z-index: 2; border: 4px solid var(--cl-vert); border-radius: 26px;
+  pointer-events: none; animation: clRespire 2.4s ease-in-out infinite;
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 46px 46px no-repeat, linear-gradient(#000 0 0) 100% 0 / 46px 46px no-repeat,
+    linear-gradient(#000 0 0) 0 100% / 46px 46px no-repeat, linear-gradient(#000 0 0) 100% 100% / 46px 46px no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 46px 46px no-repeat, linear-gradient(#000 0 0) 100% 0 / 46px 46px no-repeat,
+    linear-gradient(#000 0 0) 0 100% / 46px 46px no-repeat, linear-gradient(#000 0 0) 100% 100% / 46px 46px no-repeat;
+}
+@keyframes clRespire { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.982); opacity: .75; } }
+/* Le code-barres dessiné au centre de la carte */
+body[data-vue="trouver"]:not(.aResultat) #btnCamera::after {
+  content: ""; position: absolute; left: 22%; right: 22%; top: calc(50% - 70px); height: 84px; border-radius: 6px; opacity: .88;
+  background: repeating-linear-gradient(90deg, #dfe8f1 0 3px, transparent 3px 7px, #dfe8f1 7px 8px, transparent 8px 12px,
+    #dfe8f1 12px 16px, transparent 16px 19px, #dfe8f1 19px 20px, transparent 20px 25px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  pointer-events: none;
+}
+
+/* Caméra ouverte : viseur arrondi, coins, laser qui balaie, bords assombris, état en pastille */
+body[data-vue="trouver"] #zoneCamera {
+  isolation: isolate; overflow: hidden; height: clamp(250px, 44vh, 400px); margin: 4px 14px 12px; border-radius: 34px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .09), 0 20px 44px var(--cl-ombre);
+}
+body[data-vue="trouver"] #zoneCamera::after {
+  content: ""; position: absolute; left: 13%; right: 13%; top: 30px; z-index: 2; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--cl-vert) 22%, #c9ffe6 50%, var(--cl-vert) 78%, transparent);
+  box-shadow: 0 0 16px 3px rgba(46, 229, 140, .55); pointer-events: none;
+  animation: clBalaye 1.9s ease-in-out infinite alternate;
+}
+@keyframes clBalaye { from { top: 30px; } to { top: calc(100% - 72px); } }
+body[data-vue="trouver"] #calque {
+  z-index: 1; background: radial-gradient(ellipse 66% 56% at 50% 46%, transparent 56%, rgba(4, 8, 12, .6) 100%);
+}
+body[data-vue="trouver"] #etat {
+  z-index: 3; bottom: 16px; left: 50%; right: auto; width: max-content; max-width: calc(100% - 40px);
+  padding: 8px 16px; border-radius: 999px; transform: translateX(-50%); text-shadow: none;
+  background: rgba(8, 12, 16, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: #fff; font-size: 14px; font-weight: 600;
+}
+body[data-vue="trouver"] #etat:empty { display: none; }
+
+/* Caméra ouverte : le bouton devient une pastille discrète. Résultat affiché : le gros bouton du bas prend le relais */
+body[data-vue="trouver"] #zoneCamera[style*="block"] + .actions #btnCamera {
+  flex: 1; display: flex; align-items: center; justify-content: center; height: 54px; padding: 0 22px;
+  border: 1px solid var(--cl-bord); border-radius: 999px; animation: none;
+  background: var(--cl-carte); color: var(--cl-texte); box-shadow: 0 6px 16px var(--cl-ombre); font-size: 16px; font-weight: 700;
+}
+body[data-vue="trouver"] #zoneCamera[style*="block"] + .actions #btnCamera::before,
+body[data-vue="trouver"] #zoneCamera[style*="block"] + .actions #btnCamera::after { display: none; }
+
+/* Après un résultat : le gros bouton du bas */
+body[data-vue="trouver"].aResultat #btnCamera { display: none; }
+#btnRescanner {
+  left: 16px; right: 16px; padding: 17px; border-radius: 999px; font-size: 17px; font-weight: 800; color: #04281a;
+  background: linear-gradient(135deg, #2ee58c, #17a96a); box-shadow: 0 14px 30px rgba(31, 157, 99, .45);
+}
+
+/* --- Fiche du produit (résultat côté client) --- */
+#modaleClient { background: rgba(5, 8, 12, .62); }
+.mcCarte { gap: 12px; padding: 14px; border-radius: 32px; }
+#mcLieu b { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+#mcFermer { width: 42px; height: 42px; }
+.mcEtiquette {
+  padding: 12px 16px 10px; border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #d6d6cf, 0 10px 26px rgba(0, 0, 0, .38);
+  animation: clEtiquette .5s cubic-bezier(.2, .9, .3, 1.25) .06s both;
+}
+@keyframes clEtiquette { from { transform: translateY(14px) scale(.94); opacity: 0; } }
+.mcPrix span { font-size: 40px; }
+.mcPlanZone { border-radius: 24px; }
+#mcPlanTitre { padding: 7px 13px; font-size: 12.5px; }
+#mcRecentrer { width: 40px; height: 40px; }
+#mcScanner {
+  padding: 16px; border-radius: 999px; font-size: 17px; font-weight: 800; color: #04281a;
+  background: linear-gradient(135deg, #2ee58c, #17a96a); box-shadow: 0 12px 26px rgba(31, 157, 99, .4);
+}
+html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(20, 30, 45, .16); }
+
+/* Confort : pas d'animation pour qui les a coupées dans son téléphone */
+@media (prefers-reduced-motion: reduce) {
+  body[data-vue="trouver"] #btnCamera, body[data-vue="trouver"] #btnCamera::before, body[data-vue="trouver"] #zoneCamera::before,
+  body[data-vue="trouver"] #zoneCamera::after, .mcEtiquette { animation: none !important; }
+}
 </style>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <meta property="og:title" content="Etika">
@@ -1695,7 +1879,7 @@ function fermerCamera() {
   flux = null;
   $('zoneCamera').style.display = 'none';
   $('btnCapture').hidden = true;
-  $('btnCamera').textContent = '📷 Ouvrir la caméra';
+  $('btnCamera').textContent = texteCamera();
   ajoutUnique = null;
   document.body.classList.remove('unique');
   majEcranScan();
@@ -2655,7 +2839,12 @@ function changerMode(nouveau) {
   if (flux) $('etat').textContent = mode === 'trouver' ? 'Visez le code-barres du produit' : 'Balayez les étiquettes';
   if (flux && mode === 'etiquettes') nouvelleSession();
   majEcranScan();
+  if (!flux) $('btnCamera').textContent = texteCamera();
   if (mode === 'trouver') afficherResultat();
+}
+// Texte du bouton caméra fermée : « Scanner un produit » pour le client, « Ouvrir la caméra » en relevé
+function texteCamera() {
+  return mode === 'trouver' ? 'Scanner un produit' : '📷 Ouvrir la caméra';
 }
 
 const NS = 'http://www.w3.org/2000/svg';
