@@ -1794,8 +1794,18 @@ let gestion = false;
 try {
   gestion = localStorage.getItem('etikaGestion') === '1';
 } catch (e) {}
+// Paramètres du lien (QR code) : lus dans « # » (jamais envoyés au serveur) ou, pour les anciens QR imprimés, dans « ? ».
+// Chaque valeur est contrôlée : format attendu ou rien.
+function paramUrl(nom) {
+  const lire = texte => new URLSearchParams(texte).get(nom);
+  const brut = lire(location.hash.slice(1)) || lire(location.search);
+  return brut ? brut.trim().toLowerCase() : null;
+}
 // QR code collé dans un rayon : le lien contient « ici = n° du rayon » (lu avant que l'adresse soit nettoyée)
-const iciRecu = Number(new URLSearchParams(location.search).get('ici')) || null;
+const iciRecu = (() => {
+  const n = Number(paramUrl('ici'));
+  return Number.isInteger(n) && n > 0 && n < 100000 ? n : null;
+})();
 
 let audio = null;
 const SON = {
@@ -2664,7 +2674,10 @@ function afficher() {
   // La liste est rangée derrière un bouton : on l'ouvre seulement quand on en a besoin
   $('resumeListe').textContent = `🏷 Étiquettes · ligne ${donnees.ligne} (${ligne.length})`;
   if (!ligne.length) {
-    $('liste').innerHTML = `<li class="vide">Ligne ${donnees.ligne} vide : scannez ses étiquettes de gauche à droite</li>`;
+    const vide = document.createElement('li');
+    vide.className = 'vide';
+    vide.textContent = `Ligne ${donnees.ligne} vide : scannez ses étiquettes de gauche à droite`;
+    $('liste').append(vide);
     return;
   }
   const creer = (balise, texte, classe) => {
@@ -5182,7 +5195,7 @@ function ouvrirAbo(id) {
   $('aboMagasin').hidden = false;
 }
 // QR gérant du magasin ouvert dans la fiche d'abonnement. « nouveau » = en créer un autre (l'ancien est coupé).
-// Le lien est celui du magasin + « &gerant=<code> » : le code n'ouvre jamais le plan en édition.
+// Le lien est celui du magasin + « &gerant=<code> » (après le « # », jamais envoyé au serveur) : le code n'ouvre jamais le plan en édition.
 async function ouvrirQrGerant(nouveau) {
   const m = magasinsExpress.find(x => x.id === aboCourant);
   const d = m && await dataMagasin(aboCourant), c = d && d.cloud;
@@ -5200,7 +5213,7 @@ async function ouvrirQrGerant(nouveau) {
     if (!nouveau) code = (await (await appelCloud('/etat/' + c.compte, { headers: entetes })).json()).gerant || '';
     if (!code) code = (await (await appelCloud('/gerant/' + c.compte, { method: 'POST', headers: entetes, body: '{}' })).json()).gerant;
     await chargerQr();
-    const lien = `${location.origin}${location.pathname}?partage=${c.compte}.${c.partage}&gerant=${code}`;
+    const lien = `${location.origin}${location.pathname}#partage=${c.compte}.${c.partage}&gerant=${code}`;
     const toile = dessinerQrGerant(lien, m.nom || 'Magasin');
     const nomFichier = (m.nom || 'magasin').normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
     qrCourant = { toile, nom: `etika-gerant-${nomFichier || 'magasin'}.png`, lien, texte: 'QR gérant Etika (privé) : à scanner une fois avec votre téléphone.' };
@@ -5481,7 +5494,7 @@ async function afficherMajPro() {
     const quand = new Date(e.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const item = carte(`${quand} · ${nomRayonDe(e.rayon)} · tableau ${e.tableau}${e.etat === 'annule' ? ' · ↶ annulée' : e.valide ? ' · ✓ validée' : ''}`,
       e.resume, e.etat === 'annule' ? 'annule' : '');
-    if (e.etat === 'fusionne') {
+    if (e.etat === 'fusionne' && e.annulable !== false) {
       const annuler = document.createElement('button');
       annuler.textContent = '↶ Annuler cette mise à jour';
       annuler.onclick = () => doubleAppui(annuler, 'Confirmer : revenir en arrière', () => actionMajPro('/annuler/', { t: e.t }, '↶ Mise à jour annulée', true));
@@ -5669,11 +5682,15 @@ async function deconnecterGestion() {
 }
 // Générateur de QR code, chargé seulement au premier QR demandé
 const QR_BIBLIOTHEQUE = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+// Empreinte (SRI) de ce fichier : le navigateur refuse la bibliothèque si elle a été modifiée
+const QR_EMPREINTE = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
 let qrCourant = null;
 function chargerQr() {
   if (window.qrcode) return Promise.resolve();
   return new Promise((ok, echec) => {
     const script = document.createElement('script');
+    script.integrity = QR_EMPREINTE;
+    script.crossOrigin = 'anonymous';
     script.src = QR_BIBLIOTHEQUE;
     script.onload = ok;
     script.onerror = () => echec(new Error('Générateur de QR introuvable (connexion internet ?)'));
@@ -6626,7 +6643,7 @@ async function actionCloud(bouton, action, confirmer) {
 }
 function lienPartage() {
   const c = donnees.cloud;
-  return `${location.origin}${location.pathname}?partage=${c.compte}.${c.partage}`;
+  return `${location.origin}${location.pathname}#partage=${c.compte}.${c.partage}`;
 }
 $('btnCloud').onclick = () => {
   $('cloud').hidden = false;
@@ -6693,16 +6710,27 @@ $('cloudDeconnecter').onclick = () => {
   afficherCloud('Déconnecté. Les données restent sur le téléphone.');
 };
 
-// Lien de partage ouvert : le code est prêt à être importé
-const codeRecu = new URLSearchParams(location.search).get('partage');
-// QR gérant : « &gerant=code » dans le lien (lu avant que l'adresse soit nettoyée)
-const gerantRecu = new URLSearchParams(location.search).get('gerant');
+// Lien de partage ouvert : le code (10 caractères, un point, 10 caractères) est prêt à être importé
+const codeRecu = (() => {
+  const code = paramUrl('partage');
+  return code && /^[a-z0-9]{10}\.[a-z0-9]{10}$/.test(code) ? code : null;
+})();
+// QR gérant : « gerant=code » (12 caractères) dans le lien (lu avant que l'adresse soit nettoyée)
+const gerantRecu = (() => {
+  const code = paramUrl('gerant');
+  return code && /^[a-z0-9]{12}$/.test(code) ? code : null;
+})();
 if (codeRecu) {
   $('cloudCode').value = codeRecu;
   $('cloud').hidden = false;
   afficherCloud('Plan partagé reçu : touchez « Importer » deux fois pour le charger.');
-  history.replaceState(null, '', location.pathname);
 }
+// Adresse nettoyée dès qu'elle contient des codes (valides ou non)
+if (/[#?&](partage|gerant|ici)=/.test(location.href)) history.replaceState(null, '', location.pathname);
+// Lien « # » ouvert alors que l'application est déjà ouverte : on recharge pour lire les codes
+window.addEventListener('hashchange', () => {
+  if (/(partage|gerant)=/.test(location.hash)) location.reload();
+});
 // Mode clair / sombre (sombre par défaut), mémorisé sur le téléphone
 let themeClair = false;
 try {
