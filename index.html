@@ -396,6 +396,8 @@ body.scan #btnQr { display: none; }
   padding: 16px; background: rgba(5, 8, 12, .85);
 }
 #panneauQr[hidden] { display: none; }
+/* Le QR gérant s'affiche par-dessus la fiche d'abonnement (z-index 7) */
+#panneauQr { z-index: 8; }
 .carteQr { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 16px; border-radius: 18px; background: #1a222d; }
 .carteQr h2 { margin-bottom: 10px; font-size: 19px; }
 #imageQr { display: block; width: 100%; max-width: 300px; margin: 0 auto 10px; border-radius: 12px; }
@@ -864,6 +866,10 @@ html.clair .magasinsLiens button { color: #5b6878; }
   background: #10151c; box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); animation: mcApparait .2s ease-out;
 }
 #aboActions { display: flex; flex-direction: column; gap: 8px; }
+#aboGerantZone { display: flex; flex-direction: column; gap: 6px; }
+#aboGerantZone[hidden] { display: none; }
+#aboGerant { padding: 12px 8px; }
+#aboGerantNouveau { padding: 8px; font-size: 13px; }
 #aboEtat { padding: 12px 14px; border-radius: 14px; font-weight: 700; line-height: 1.35; background: rgba(147, 161, 179, .1); }
 #aboEtat.actif, #aboEtat.libre { background: rgba(46, 229, 140, .12); color: #2ee58c; }
 #aboEtat.bientot { background: rgba(245, 165, 36, .14); color: #f5a524; }
@@ -1549,6 +1555,10 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
         <label class="aboTarif">Tarif <input id="aboTarif" type="number" inputmode="decimal" min="0" step="1" placeholder="0"> €/mois</label>
       </div>
     </div>
+<div id="aboGerantZone">
+  <button id="aboGerant" class="principal">🔐 QR gérant (mises à jour)</button>
+  <button id="aboGerantNouveau" class="lien">↻ Changer le QR gérant (l’ancien ne marchera plus)</button>
+</div>
     <div class="expressActions">
       <button id="aboOuvrir">✏️ Ouvrir le plan</button>
       <button id="aboCode">🔑 Copier le code</button>
@@ -5062,12 +5072,45 @@ function ouvrirAbo(id) {
   $('aboEtat').className = abo.cle;
   $('aboEtat').textContent = abo.long;
   $('aboActions').hidden = !m.compte;
+  $('aboGerantZone').hidden = !m.compte;
   $('aboCode').hidden = !m.compte;
   $('aboSuspendre').textContent = m.suspendu ? '▶ Réactiver' : '⏸ Suspendre';
   $('aboSuspendre').classList.toggle('reactiver', m.suspendu);
   if (document.activeElement !== $('aboTarif')) $('aboTarif').value = m.tarif || '';
   $('aboTarif').placeholder = String(((tarifExpress(m.tableaux) || {}).mois) || 0); // vide = tarif de la grille
   $('aboMagasin').hidden = false;
+}
+// QR gérant du magasin ouvert dans la fiche d'abonnement. « nouveau » = en créer un autre (l'ancien est coupé).
+// Le lien est celui du magasin + « &gerant=<code> » : le code n'ouvre jamais le plan en édition.
+async function ouvrirQrGerant(nouveau) {
+  const m = magasinsExpress.find(x => x.id === aboCourant);
+  const d = m && await dataMagasin(aboCourant), c = d && d.cloud;
+  if (!c || !c.partage) {
+    toast('Ce magasin n’est pas encore en ligne', 'info');
+    return;
+  }
+  qrCourant = null;
+  $('imageQr').hidden = true;
+  $('texteQr').textContent = 'Préparation de l’accès gérant…';
+  $('panneauQr').hidden = false;
+  try {
+    const entetes = { 'Content-Type': 'application/json', 'X-Mdp': c.mdp };
+    let code = '';
+    if (!nouveau) code = (await (await appelCloud('/etat/' + c.compte, { headers: entetes })).json()).gerant || '';
+    if (!code) code = (await (await appelCloud('/gerant/' + c.compte, { method: 'POST', headers: entetes, body: '{}' })).json()).gerant;
+    await chargerQr();
+    const lien = `${location.origin}${location.pathname}?partage=${c.compte}.${c.partage}&gerant=${code}`;
+    const toile = dessinerQrGerant(lien, m.nom || 'Magasin');
+    const nomFichier = (m.nom || 'magasin').normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+    qrCourant = { toile, nom: `etika-gerant-${nomFichier || 'magasin'}.png`, lien, texte: 'QR gérant Etika (privé) : à scanner une fois avec votre téléphone.' };
+    $('imageQr').src = toile.toDataURL('image/png');
+    $('imageQr').hidden = false;
+    $('texteQr').textContent = (nouveau ? '✓ Nouveau QR créé : l’ancien ne marche plus. ' : '')
+      + 'Réservé au gérant de « ' + (m.nom || 'ce magasin') + ' » : il permet d’envoyer des mises à jour de tableaux, rien d’autre. '
+      + 'Envoyez-le-lui en privé, ne l’affichez pas en magasin.';
+  } catch (e) {
+    $('texteQr').textContent = '⚠ ' + (e.statut === 404 ? 'Worker pas encore mis à jour' : e.message);
+  }
 }
 // Renouveler (« mois » / « an », à partir de la fin actuelle si elle n'est pas passée) ou suspendre / réactiver.
 // Renouveler réactive aussi un magasin suspendu.
@@ -5275,6 +5318,36 @@ function dessinerAfficheQr(lien, emplacement) {
   ctx.fillText(`📍 ${emplacement}`, cote / 2, cote + 145);
   return toile;
 }
+// Image du QR gérant : à envoyer en privé au gérant, jamais à afficher en magasin
+function dessinerQrGerant(lien, nomMagasin) {
+  const qr = qrcode(0, 'M');
+  qr.addData(lien);
+  qr.make();
+  const n = qr.getModuleCount(), m = Math.floor(600 / (n + 8)), cote = m * (n + 8);
+  const toile = document.createElement('canvas');
+  toile.width = cote;
+  toile.height = cote + 190;
+  const ctx = toile.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, toile.width, toile.height);
+  ctx.fillStyle = '#000';
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) if (qr.isDark(y, x)) ctx.fillRect((x + 4) * m, (y + 4) * m, m, m);
+  }
+  ctx.textAlign = 'center';
+  let taille = 52;
+  do ctx.font = `bold ${taille}px system-ui, sans-serif`;
+  while (ctx.measureText(nomMagasin).width > cote - 40 && (taille -= 2) > 20);
+  ctx.fillStyle = '#1f9d63';
+  ctx.fillText(nomMagasin, cote / 2, cote + 40);
+  ctx.fillStyle = '#17202b';
+  ctx.font = '600 28px system-ui, sans-serif';
+  ctx.fillText('Accès gérant : mises à jour', cote / 2, cote + 95);
+  ctx.fillStyle = '#b3261e';
+  ctx.font = '24px system-ui, sans-serif';
+  ctx.fillText('🔐 Privé : ne pas afficher', cote / 2, cote + 145);
+  return toile;
+}
 // QR code du rayon : il contient le lien de partage du magasin (le plan en ligne est d'abord mis à jour)
 async function ouvrirQr() {
   if (simulation) {
@@ -5326,7 +5399,7 @@ async function envoyerQr() {
   const fichier = new File([blob], qrCourant.nom, { type: 'image/png' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      await navigator.share({ files: [fichier], title: 'QR code Etika', text: 'Scannez pour trouver vos produits : ' + lienPartage() });
+      await navigator.share({ files: [fichier], title: 'QR code Etika', text: qrCourant.texte || 'Scannez pour trouver vos produits : ' + lienPartage() });
       return;
     }
   } catch (e) {
@@ -6564,6 +6637,8 @@ $('aboCode').onclick = async () => {
   const d = await dataMagasin(aboCourant);
   copierTexte(codeSecours(d && d.cloud), '✓ Code de secours copié');
 };
+$('aboGerant').onclick = () => ouvrirQrGerant(false);
+$('aboGerantNouveau').onclick = () => doubleAppui($('aboGerantNouveau'), 'Confirmer : l’ancien QR sera coupé', () => ouvrirQrGerant(true));
 $('aboSupprimer').onclick = () => doubleAppui($('aboSupprimer'), 'Confirmer : supprimer de ce téléphone', () => {
   $('aboMagasin').hidden = true;
   supprimerMagasin(aboCourant);
