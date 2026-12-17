@@ -906,6 +906,23 @@ body.majgerant #btnRetour, body.majgerant #btnPrec, body.majgerant #btnRayonSuiv
 body.majgerant #btnTabSuiv, body.majgerant #btnTabPrec { display: none !important; }
 body.majgerant #titre { pointer-events: none; }
 body.majgerant #rubanEdition { display: none !important; }
+/* Mises à jour reçues d'un gérant : à valider, déjà appliquées, annulation */
+#majPro {
+  position: fixed; inset: 0; z-index: 8; display: flex; align-items: flex-end; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .6);
+}
+#majPro[hidden] { display: none; }
+#majPro .majCarte { max-height: 85vh; }
+#majProListe { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.majItem { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: #1a222d; font-size: 13px; }
+html.clair .majItem { background: #f4f6f9; }
+.majItem b { font-size: 14px; }
+.majItem.attente { border: 1px solid #f5a524; }
+.majItem.annule { opacity: .55; }
+.majItem .majPrix { color: #93a1b3; }
+.majItem .majPrix.fort { color: #f5a524; font-weight: 600; }
+.majBtns { display: flex; gap: 8px; }
+.majBtns button { flex: 1; padding: 10px 8px; }
 #aboEtat { padding: 12px 14px; border-radius: 14px; font-weight: 700; line-height: 1.35; background: rgba(147, 161, 179, .1); }
 #aboEtat.actif, #aboEtat.libre { background: rgba(46, 229, 140, .12); color: #2ee58c; }
 #aboEtat.bientot { background: rgba(245, 165, 36, .14); color: #f5a524; }
@@ -1487,6 +1504,15 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
   <button id="majAnnuler" class="lien">Annuler</button>
   <button id="majEnvoyer" class="principal">📤 Envoyer</button>
 </div>
+<div id="majPro" hidden>
+  <div class="majCarte" role="dialog" aria-label="Mises à jour du gérant">
+    <div class="majTete">
+      <b>Mises à jour du gérant</b>
+      <button id="majProFermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="majProListe"></div>
+  </div>
+</div>
 <div id="menuRayon" hidden>
   <div class="feuille">
     <div class="poignee"></div>
@@ -1621,6 +1647,7 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
       </div>
     </div>
 <div id="aboGerantZone">
+  <button id="aboMaj">🔄 Mises à jour du gérant</button>
   <button id="aboGerant" class="principal">🔐 QR gérant (mises à jour)</button>
   <button id="aboGerantNouveau" class="lien">↻ Changer le QR gérant (l’ancien ne marchera plus)</button>
 </div>
@@ -4971,7 +4998,8 @@ function ouvrirMagasins() {
     detail.textContent = `${pluriel(m.rayons, 'rayon')} · ${pluriel(m.tableaux, 'tableau').replace('tableaus', 'tableaux')}\n`
       + pluriel(m.etiquettes, 'étiquette');
     statut.className = 'statut ' + abo.cle;
-    statut.textContent = abo.court + (tarifMagasin(m) && abo.cle !== 'brouillon' ? ` · ${tarifMagasin(m)} €` : '');
+    statut.textContent = abo.court + (tarifMagasin(m) && abo.cle !== 'brouillon' ? ` · ${tarifMagasin(m)} €` : '')
+      + (m.attente ? ' · ⏳ à valider' : '');
     carte.onclick = () => ouvrirAbo(m.id);
     carte.append(etape, nom, detail, statut);
     liste.append(carte);
@@ -5121,7 +5149,11 @@ async function actualiserAbonnements() {
       const etat = await (await appelCloud('/etat/' + c.compte, { headers: { 'X-Mdp': c.mdp } })).json();
       m.fin = etat.fin || 0;
       m.suspendu = !!etat.suspendu;
+      try { // envoi du gérant en attente de validation ? (ancien Worker : on ignore)
+        m.attente = (await (await appelCloud('/propositions/' + c.compte, { headers: { 'X-Mdp': c.mdp } })).json()).attente ? 1 : 0;
+      } catch (e) {}
     } catch (e) {} // hors ligne ou ancien Worker : on garde ce qui est connu
+     // hors ligne ou ancien Worker : on garde ce qui est connu
   }));
   enregistrerListeMagasins();
   if (!$('magasins').hidden) ouvrirMagasins();
@@ -5141,6 +5173,7 @@ function ouvrirAbo(id) {
   $('aboEtat').textContent = abo.long;
   $('aboActions').hidden = !m.compte;
   $('aboGerantZone').hidden = !m.compte;
+  $('aboMaj').textContent = '🔄 Mises à jour du gérant' + (m.attente ? ' · ⏳ 1 à valider' : '');
   $('aboCode').hidden = !m.compte;
   $('aboSuspendre').textContent = m.suspendu ? '▶ Réactiver' : '⏸ Suspendre';
   $('aboSuspendre').classList.toggle('reactiver', m.suspendu);
@@ -5366,6 +5399,112 @@ async function quitterMaj(rafraichir) {
       afficherAccueil();
     } catch (e) {} // pas de réseau : le plan déjà chargé reste affiché
   }
+}
+// Recharge dans ce téléphone la version en ligne d'un magasin (après une mise à jour acceptée ou annulée),
+// pour que ta prochaine sauvegarde ne se heurte pas à « Un autre téléphone a publié entre-temps »
+async function rafraichirMagasin(id) {
+  const d = await dataMagasin(id), c = d && d.cloud;
+  if (!c) return;
+  const reponse = await appelCloud('/restaurer/' + c.compte, { headers: { 'X-Mdp': c.mdp } });
+  const ouvert = d === donnees, sauve = donnees;
+  donnees = d;
+  try {
+    await lirePaquet(reponse);
+    if (ouvert) sauver();
+    else base.transaction('etat', 'readwrite').objectStore('etat').put(d, 'express:' + id);
+  } finally {
+    donnees = sauve;
+  }
+  const i = magasinsExpress.findIndex(m => m.id === id);
+  if (i >= 0) magasinsExpress[i] = { ...ficheMagasin(id, d), attente: magasinsExpress[i].attente };
+  enregistrerListeMagasins();
+  if (!$('magasins').hidden) ouvrirMagasins();
+}
+// Fiche « Mises à jour du gérant » d'un magasin : l'envoi à valider (s'il y en a un), puis les dernières mises à jour
+async function afficherMajPro() {
+  const m = magasinsExpress.find(x => x.id === aboCourant), d = m && await dataMagasin(aboCourant), c = d && d.cloud;
+  const liste = $('majProListe');
+  if (!c) return;
+  liste.textContent = 'Chargement…';
+  let etat;
+  try {
+    etat = await (await appelCloud('/propositions/' + c.compte, { headers: { 'X-Mdp': c.mdp } })).json();
+  } catch (e) {
+    liste.textContent = '⚠ ' + (e.statut === 404 ? 'Worker pas encore mis à jour' : e.message);
+    return;
+  }
+  m.attente = etat.attente ? 1 : 0;
+  enregistrerListeMagasins();
+  $('aboMaj').textContent = '🔄 Mises à jour du gérant' + (m.attente ? ' · ⏳ 1 à valider' : '');
+  if (!$('magasins').hidden) ouvrirMagasins();
+  const nomRayonDe = r => {
+    const e = d.espaces.find(x => x.rayons.includes(r));
+    return (d.noms && d.noms[r]) || `Rayon ${e ? e.rayons.indexOf(r) + 1 : r}`;
+  };
+  const nombre = v => parseFloat(String(v).replace(',', '.'));
+  const carte = (titre, resume, classe) => {
+    const item = document.createElement('div'), t = document.createElement('b'), resumeTexte = document.createElement('span');
+    item.className = 'majItem ' + classe;
+    t.textContent = titre;
+    resumeTexte.textContent = `${resume.avant} → ${resume.apres} étiquettes · ${resume.nouveaux} nouvelle(s) · ${resume.prix} prix modifié(s) · ${resume.disparus} retirée(s)`;
+    item.append(t, resumeTexte);
+    (resume.exemples || []).forEach(x => {
+      const ligne = document.createElement('span'), a = nombre(x.de), b = nombre(x.a);
+      const fort = a > 0 && b > 0 && (b / a >= 1.5 || b / a <= 0.5); // prix qui bondit ou chute : à regarder de près
+      ligne.className = 'majPrix' + (fort ? ' fort' : '');
+      ligne.textContent = `${fort ? '⚠ ' : ''}${x.nom} : ${x.de} → ${x.a}`;
+      item.append(ligne);
+    });
+    if (resume.prix > (resume.exemples || []).length) {
+      const reste = document.createElement('span');
+      reste.className = 'majPrix';
+      reste.textContent = `… et ${resume.prix - resume.exemples.length} autre(s) prix modifié(s)`;
+      item.append(reste);
+    }
+    return item;
+  };
+  liste.textContent = '';
+  if (etat.attente) {
+    const a = etat.attente, item = carte(`⏳ À valider · ${nomRayonDe(a.rayon)} · tableau ${a.tableau}`, a.resume, 'attente');
+    const boutons = document.createElement('div'), accepter = document.createElement('button'), refuser = document.createElement('button');
+    boutons.className = 'majBtns';
+    accepter.className = 'principal';
+    accepter.textContent = '✓ Accepter';
+    refuser.textContent = '✕ Refuser';
+    accepter.onclick = () => actionMajPro('/decider/', { action: 'accepter' }, '✓ Mise à jour acceptée', true);
+    refuser.onclick = () => doubleAppui(refuser, 'Confirmer : refuser', () => actionMajPro('/decider/', { action: 'refuser' }, 'Mise à jour refusée', false));
+    boutons.append(accepter, refuser);
+    item.append(boutons);
+    liste.append(item);
+  }
+  etat.journal.forEach(e => {
+    const quand = new Date(e.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const item = carte(`${quand} · ${nomRayonDe(e.rayon)} · tableau ${e.tableau}${e.etat === 'annule' ? ' · ↶ annulée' : e.valide ? ' · ✓ validée' : ''}`,
+      e.resume, e.etat === 'annule' ? 'annule' : '');
+    if (e.etat === 'fusionne') {
+      const annuler = document.createElement('button');
+      annuler.textContent = '↶ Annuler cette mise à jour';
+      annuler.onclick = () => doubleAppui(annuler, 'Confirmer : revenir en arrière', () => actionMajPro('/annuler/', { t: e.t }, '↶ Mise à jour annulée', true));
+      item.append(annuler);
+    }
+    liste.append(item);
+  });
+  if (!etat.attente && !etat.journal.length) liste.textContent = 'Aucune mise à jour reçue pour l’instant.';
+}
+// Accepter / refuser / annuler : le Worker agit, puis le plan en ligne est rechargé ici (sauf après un refus)
+async function actionMajPro(chemin, corps, message, rechargerPlan) {
+  const m = magasinsExpress.find(x => x.id === aboCourant), d = m && await dataMagasin(aboCourant), c = d && d.cloud;
+  if (!c) return;
+  try {
+    await appelCloud(chemin + c.compte, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mdp': c.mdp }, body: JSON.stringify(corps)
+    });
+    if (rechargerPlan) await rafraichirMagasin(aboCourant);
+    toast(message, 'info');
+  } catch (e) {
+    toast('⚠ ' + e.message, 'info');
+  }
+  await afficherMajPro();
 }
 // Renouveler (« mois » / « an », à partir de la fin actuelle si elle n'est pas passée) ou suspendre / réactiver.
 // Renouveler réactive aussi un magasin suspendu.
@@ -5813,7 +5952,7 @@ function montrerArticle(a) {
 // Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
 // sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
 function gererRetour() {
-  const fenetres = [['prixFiche', 'prixFermer'], ['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['majGerant', 'majFermer'], ['reglages', 'reglFermer'],
+  const fenetres = [['majPro', 'majProFermer'], ['prixFiche', 'prixFermer'], ['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['majGerant', 'majFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
     ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
@@ -6911,6 +7050,11 @@ $('majRetirer').onclick = () => doubleAppui($('majRetirer'), 'Confirmer : retire
   $('majGerant').hidden = true;
   toast('Accès gérant retiré de ce téléphone', 'info');
 });
+$('aboMaj').onclick = () => {
+  $('majPro').hidden = false;
+  afficherMajPro();
+};
+$('majProFermer').onclick = () => $('majPro').hidden = true;
 $('aboSupprimer').onclick = () => doubleAppui($('aboSupprimer'), 'Confirmer : supprimer de ce téléphone', () => {
   $('aboMagasin').hidden = true;
   supprimerMagasin(aboCourant);
