@@ -870,6 +870,42 @@ html.clair .magasinsLiens button { color: #5b6878; }
 #aboGerantZone[hidden] { display: none; }
 #aboGerant { padding: 12px 8px; }
 #aboGerantNouveau { padding: 8px; font-size: 13px; }
+/* Mise à jour du magasin par le gérant : bouton des Réglages, fiche de choix, barre d'envoi */
+body:not(.aGerant) .gerantSeul, body.gestion .gerantSeul { display: none !important; }
+#majGerant {
+  position: fixed; inset: 0; z-index: 7; display: flex; align-items: flex-end; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 12, .6);
+}
+#majGerant[hidden], #barreMaj[hidden], #majChoix[hidden], #majResultat[hidden] { display: none; }
+.majCarte {
+  flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 24px;
+  background: #10151c; box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
+}
+html.clair .majCarte { background: #fff; }
+.majTete { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 17px; }
+.majTete button { width: 40px; height: 40px; border-radius: 50%; }
+#majChoix, #majResultat { display: flex; flex-direction: column; gap: 10px; }
+.majAide { margin: 0; font-size: 13px; color: #93a1b3; line-height: 1.4; }
+.majCarte label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #93a1b3; }
+.majCarte select {
+  width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #2b3644; background: #1a222d; color: inherit; font-size: 16px;
+}
+html.clair .majCarte select { background: #f4f6f9; border-color: #d5dbe3; }
+#majCommencer, #majOk { padding: 14px 8px; }
+#majResultatTitre { font-size: 18px; font-weight: 700; }
+#barreMaj {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #10151c; box-shadow: 0 -6px 24px rgba(0, 0, 0, .45);
+}
+html.clair #barreMaj { background: #fff; }
+#barreMaj span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
+#barreMaj button { padding: 12px 14px; }
+body.majgerant { padding-bottom: 80px; }
+/* Pendant la mise à jour : un seul tableau, pas de changement de rayon ni de tableau, pas de plan */
+body.majgerant #btnRetour, body.majgerant #btnPrec, body.majgerant #btnRayonSuiv, body.majgerant #btnMenuRayon,
+body.majgerant #btnTabSuiv, body.majgerant #btnTabPrec { display: none !important; }
+body.majgerant #titre { pointer-events: none; }
+body.majgerant #rubanEdition { display: none !important; }
 #aboEtat { padding: 12px 14px; border-radius: 14px; font-weight: 700; line-height: 1.35; background: rgba(147, 161, 179, .1); }
 #aboEtat.actif, #aboEtat.libre { background: rgba(46, 229, 140, .12); color: #2ee58c; }
 #aboEtat.bientot { background: rgba(245, 165, 36, .14); color: #f5a524; }
@@ -1400,6 +1436,9 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
     <button id="btnCloud" class="ligneReglage gestionSeule">
       <span>☁️</span><div><b>Sauvegarde et partage</b><small id="etatCloud">Pas encore de compte</small></div>
     </button>
+<button id="btnMajMagasin" class="ligneReglage gerantSeul">
+  <span>🔄</span><div><b>Mise à jour du magasin</b><small id="etatMaj">Rescanner un tableau dont les étiquettes ont changé</small></div>
+</button>
     <button id="btnTousQr" class="ligneReglage gestionSeule">
       <span>▦</span><div><b>Imprimer tous les QR</b><small>Une affichette par rayon, prête à imprimer</small></div>
     </button>
@@ -1421,6 +1460,32 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
     </button>
     <button id="reglFermer" class="lien">Fermer</button>
   </div>
+</div>
+<div id="majGerant" hidden>
+  <div class="majCarte" role="dialog" aria-label="Mise à jour du magasin">
+    <div class="majTete">
+      <b id="majTitre">Mise à jour du magasin</b>
+      <button id="majFermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="majChoix">
+      <p class="majAide">Choisissez le tableau à mettre à jour, puis scannez toutes ses étiquettes. Le nouveau relevé remplace l’ancien contenu de ce tableau.</p>
+      <label>Rayon <select id="majRayon"></select></label>
+      <label>Tableau <select id="majTableau"></select></label>
+      <button id="majCommencer" class="principal">📷 Commencer le relevé</button>
+      <p id="majDernier" class="majAide"></p>
+      <button id="majRetirer" class="lien">Retirer l’accès gérant de ce téléphone</button>
+    </div>
+    <div id="majResultat" hidden>
+      <div id="majResultatTitre"></div>
+      <p id="majResultatTexte" class="majAide"></p>
+      <button id="majOk" class="principal">Terminer</button>
+    </div>
+  </div>
+</div>
+<div id="barreMaj" hidden>
+  <span id="majInfo"></span>
+  <button id="majAnnuler" class="lien">Annuler</button>
+  <button id="majEnvoyer" class="principal">📤 Envoyer</button>
 </div>
 <div id="menuRayon" hidden>
   <div class="feuille">
@@ -1677,11 +1742,13 @@ function memePlace(a) {
 function sauver() {
   if (!base) return;
   base.transaction('etat', 'readwrite').objectStore('etat').put(donnees,
-    express ? 'express:' + expressId : simulation ? 'simulation' : 'donnees');
+    express ? 'express:' + expressId : majMode ? 'majgerant' : simulation ? 'simulation' : 'donnees');
   if (express) majFicheMagasin();
 }
 // Mode simulation (outil de développement, à supprimer plus tard) : remplit l'application avec un exemple complet
 let simulation = false;
+// Mise à jour du magasin par le gérant : le tableau en cours de relevé (sur une copie du plan), sinon null
+let majMode = null, majOccupe = false;
 try {
   simulation = localStorage.getItem('etikaSimulation') === '1';
 } catch (e) {}
@@ -2492,7 +2559,7 @@ async function terminer() {
   sauvegardeAuto();
   // Tout est bon et il reste un tableau à droite : on y passe tout seul (sauf si l'on touche « Rester »)
   const doutes = donnees.articles.filter(a => a.rayon === r && a.tableau === t && a.averifier).length;
-  if (!doutes && t < nbTableaux(r)) suiteAutomatique(r, t, cameraOuverte);
+  if (!majMode && !doutes && t < nbTableaux(r)) suiteAutomatique(r, t, cameraOuverte);
 }
 // Récapitulatif du tableau : nombre d'étiquettes, lignes, et liste de celles à vérifier
 function afficherRevue() {
@@ -3092,6 +3159,7 @@ function nouvelId() {
 function allerA(nouvelle) {
   const edition = ['plan', 'rayon', 'magasin'];
   if (!gestion && edition.includes(nouvelle)) nouvelle = 'accueil';
+  if (majMode && nouvelle !== 'rayon') nouvelle = 'rayon'; // mise à jour gérant : on reste sur le tableau
   const quitteEdition = edition.includes(vue) && !edition.includes(nouvelle);
   if (flux && nouvelle !== vue) fermerCamera();
   vue = nouvelle;
@@ -5112,6 +5180,193 @@ async function ouvrirQrGerant(nouveau) {
     $('texteQr').textContent = '⚠ ' + (e.statut === 404 ? 'Worker pas encore mis à jour' : e.message);
   }
 }
+// Accès gérant de ce téléphone : { compte, code, dernier } (venu du QR gérant), sinon null
+function lireGerant() {
+  try {
+    return JSON.parse(localStorage.getItem('etikaGerant') || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+function ecrireGerant(g) {
+  try {
+    localStorage.setItem('etikaGerant', g ? JSON.stringify(g) : '');
+  } catch (e) {}
+  document.body.classList.toggle('aGerant', !!g);
+}
+// Au démarrage : un QR gérant vient d'être scanné (« ?partage=compte.partage&gerant=code ») → on retient l'accès
+async function initialiserGerant() {
+  const recu = (codeRecu || '').trim().toLowerCase(), code = (gerantRecu || '').trim().toLowerCase();
+  const compte = recu.split('.')[0];
+  if (recu && /^[a-z0-9]{10}$/.test(compte) && /^[a-z0-9]{12}$/.test(code)) {
+    ecrireGerant({ compte, code });
+    try {
+      await appelCloud('/gerant-etat/' + compte + '.' + code);
+      toast('🔐 Accès gérant activé : Réglages ▸ Mise à jour du magasin', 'info', null, null, 6000);
+    } catch (e) {
+      if (e.statut === 401) {
+        ecrireGerant(null);
+        toast('⚠ QR gérant invalide ou remplacé : demandez-en un nouveau', 'info', null, null, 6000);
+      }
+    }
+  }
+  ecrireGerant(lireGerant());
+}
+// Réglages ▸ Mise à jour du magasin : choix du rayon et du tableau à rescanner
+function ouvrirMajGerant() {
+  const g = lireGerant();
+  if (!g) return;
+  if (!donnees.source || donnees.source.split('.')[0] !== g.compte) {
+    toast('Scannez d’abord le QR gérant de ce magasin', 'info');
+    return;
+  }
+  const plusieurs = donnees.espaces.length > 1;
+  $('majRayon').innerHTML = '';
+  donnees.espaces.forEach(e => e.rayons.forEach(r => {
+    const option = document.createElement('option');
+    option.value = r;
+    option.textContent = (plusieurs ? nomEspace(e) + ' · ' : '') + nomRayon(r);
+    $('majRayon').append(option);
+  }));
+  if (!$('majRayon').options.length) {
+    toast('Ce magasin n’a pas encore de rayon', 'info');
+    return;
+  }
+  majListeTableaux();
+  $('majTitre').textContent = 'Mise à jour du magasin';
+  $('majChoix').hidden = false;
+  $('majResultat').hidden = true;
+  $('majDernier').textContent = g.dernier
+    ? `Dernier envoi : ${g.dernier.rayon} · tableau ${g.dernier.tableau}, le ${new Date(g.dernier.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+    : '';
+  $('reglages').hidden = true;
+  $('majGerant').hidden = false;
+}
+function majListeTableaux() {
+  const r = Number($('majRayon').value);
+  $('majTableau').innerHTML = '';
+  for (let t = 1; t <= nbTableaux(r); t++) {
+    const option = document.createElement('option');
+    option.value = t;
+    option.textContent = `Tableau ${t} · ${pluriel(donnees.articles.filter(a => a.rayon === r && a.tableau === t).length, 'étiquette')}`;
+    $('majTableau').append(option);
+  }
+}
+// Le relevé se fait sur une copie du plan, où le tableau choisi est vidé : les vraies données ne sont pas touchées
+async function commencerMaj() {
+  const r = Number($('majRayon').value), t = Number($('majTableau').value);
+  if (!r || !t) return;
+  if (flux) fermerCamera();
+  const consultation = donnees;
+  donnees = JSON.parse(JSON.stringify(consultation));
+  donnees.articles = donnees.articles.filter(a => !(a.rayon === r && a.tableau === t));
+  donnees.rayon = r;
+  donnees.tableau = t;
+  donnees.ligne = 1;
+  if (espaceDe(r)) donnees.espace = espaceDe(r).id;
+  majMode = { rayon: r, tableau: t, consultation, gestionAvant: gestion, doutesVus: false };
+  gestion = true;
+  document.body.classList.add('gestion', 'majgerant');
+  $('majGerant').hidden = true;
+  $('barreMaj').hidden = false;
+  $('majInfo').textContent = `${nomRayon(r)} · tableau ${t}`;
+  sauver();
+  allerA('rayon');
+  toast('Scannez les étiquettes de ce tableau, ligne par ligne, puis touchez « Envoyer »', 'info', null, null, 5000);
+}
+// Envoie le tableau relevé : il remplace l'ancien contenu ; si beaucoup d'étiquettes manquent, Etika valide d'abord
+async function envoyerMaj() {
+  const g = lireGerant();
+  if (!majMode || majOccupe || !g) return;
+  majOccupe = true;
+  $('majEnvoyer').disabled = true;
+  try {
+    await expressFinirLectures();
+    const { rayon, tableau } = majMode;
+    const liste = donnees.articles.filter(a => a.rayon === rayon && a.tableau === tableau && !a.enLecture && !a.nouveau);
+    if (!liste.length) {
+      toast('Scannez au moins une étiquette de ce tableau avant d’envoyer', 'info');
+      return;
+    }
+    const doutes = liste.filter(a => a.averifier).length;
+    if (doutes && !majMode.doutesVus) {
+      majMode.doutesVus = true;
+      toast(`⚠ ${pluriel(doutes, 'étiquette')} à vérifier : corrigez-les, ou touchez « Envoyer » encore pour envoyer quand même`, 'info', null, null, 6000);
+      return;
+    }
+    const corps = JSON.stringify({
+      rayon, tableau,
+      articles: liste.map(a => {
+        const o = { id: a.id, ligne: a.ligne };
+        CHAMPS.forEach(c => { o[c] = a[c] == null ? '' : a[c]; });
+        return o;
+      })
+    });
+    const reponse = await appelCloud(`/proposer/${g.compte}.${g.code}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: corps
+    });
+    const etat = await reponse.json();
+    g.dernier = { t: Date.now(), rayon: nomRayon(rayon), tableau, statut: etat.statut };
+    ecrireGerant(g);
+    afficherResultatMaj(etat);
+  } catch (e) {
+    if (e.statut === 401) {
+      ecrireGerant(null);
+      await quitterMaj(false);
+      toast('⚠ Accès gérant retiré ou remplacé : demandez un nouveau QR', 'info', null, null, 6000);
+    } else if (e.statut === 402) {
+      toast('⚠ Abonnement du magasin suspendu : contactez Etika', 'info', null, null, 6000);
+    } else {
+      toast('⚠ ' + e.message, 'info');
+    }
+  } finally {
+    majOccupe = false;
+    $('majEnvoyer').disabled = false;
+  }
+}
+function afficherResultatMaj(etat) {
+  const r = etat.resume || {}, attente = etat.statut === 'a_valider';
+  $('majResultatTitre').textContent = attente ? '⏳ Envoi reçu : à valider' : '✓ Tableau mis à jour';
+  if (attente) {
+    $('majResultatTexte').textContent = `Il y a nettement moins d’étiquettes qu’avant (${r.apres} au lieu de ${r.avant}). `
+      + 'Etika vérifie avant de mettre le plan à jour.';
+  } else {
+    const morceaux = [`${pluriel(r.apres, 'étiquette')} (avant : ${r.avant})`];
+    if (r.nouveaux) morceaux.push(`${r.nouveaux} nouvelle${r.nouveaux > 1 ? 's' : ''}`);
+    if (r.prix) morceaux.push(`${r.prix} prix modifié${r.prix > 1 ? 's' : ''}`);
+    if (r.disparus) morceaux.push(`${r.disparus} retirée${r.disparus > 1 ? 's' : ''}`);
+    $('majResultatTexte').textContent = morceaux.join(' · ');
+  }
+  $('majTitre').textContent = 'Mise à jour envoyée';
+  $('majChoix').hidden = true;
+  $('majResultat').hidden = false;
+  $('barreMaj').hidden = true;
+  $('majGerant').hidden = false;
+}
+// Fin de la mise à jour (envoyée ou abandonnée) : retour au plan du magasin, rechargé s'il vient d'être modifié
+async function quitterMaj(rafraichir) {
+  if (!majMode) return;
+  await expressFinirLectures();
+  const m = majMode;
+  majMode = null;
+  donnees = m.consultation;
+  gestion = m.gestionAvant;
+  document.body.classList.remove('majgerant');
+  document.body.classList.toggle('gestion', gestion);
+  $('barreMaj').hidden = true;
+  $('majGerant').hidden = true;
+  if (base) base.transaction('etat', 'readwrite').objectStore('etat').delete('majgerant');
+  allerA('accueil');
+  if (rafraichir && donnees.source) {
+    try {
+      const source = donnees.source;
+      await lirePaquet(await appelCloud('/partage/' + source));
+      donnees.source = source;
+      sauver();
+      afficherAccueil();
+    } catch (e) {} // pas de réseau : le plan déjà chargé reste affiché
+  }
+}
 // Renouveler (« mois » / « an », à partir de la fin actuelle si elle n'est pas passée) ou suspendre / réactiver.
 // Renouveler réactive aussi un magasin suspendu.
 async function changerAbo(quoi) {
@@ -5558,7 +5813,7 @@ function montrerArticle(a) {
 // Bouton / geste « retour » du téléphone : ferme d'abord ce qui est ouvert (fenêtre, liste, caméra),
 // sinon remonte d'un écran. Renvoie false si on est déjà à l'accueil.
 function gererRetour() {
-  const fenetres = [['prixFiche', 'prixFermer'], ['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['reglages', 'reglFermer'],
+  const fenetres = [['prixFiche', 'prixFermer'], ['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['majGerant', 'majFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
     ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
@@ -6301,6 +6556,8 @@ $('cloudDeconnecter').onclick = () => {
 
 // Lien de partage ouvert : le code est prêt à être importé
 const codeRecu = new URLSearchParams(location.search).get('partage');
+// QR gérant : « &gerant=code » dans le lien (lu avant que l'adresse soit nettoyée)
+const gerantRecu = new URLSearchParams(location.search).get('gerant');
 if (codeRecu) {
   $('cloudCode').value = codeRecu;
   $('cloud').hidden = false;
@@ -6639,6 +6896,21 @@ $('aboCode').onclick = async () => {
 };
 $('aboGerant').onclick = () => ouvrirQrGerant(false);
 $('aboGerantNouveau').onclick = () => doubleAppui($('aboGerantNouveau'), 'Confirmer : l’ancien QR sera coupé', () => ouvrirQrGerant(true));
+$('btnMajMagasin').onclick = ouvrirMajGerant;
+$('majRayon').onchange = majListeTableaux;
+$('majCommencer').onclick = commencerMaj;
+$('majFermer').onclick = () => {
+  if (!$('majResultat').hidden) quitterMaj(true);
+  else $('majGerant').hidden = true;
+};
+$('majOk').onclick = () => quitterMaj(true);
+$('majEnvoyer').onclick = envoyerMaj;
+$('majAnnuler').onclick = () => doubleAppui($('majAnnuler'), 'Confirmer : abandonner', () => quitterMaj(false));
+$('majRetirer').onclick = () => doubleAppui($('majRetirer'), 'Confirmer : retirer l’accès gérant', () => {
+  ecrireGerant(null);
+  $('majGerant').hidden = true;
+  toast('Accès gérant retiré de ce téléphone', 'info');
+});
 $('aboSupprimer').onclick = () => doubleAppui($('aboSupprimer'), 'Confirmer : supprimer de ce téléphone', () => {
   $('aboMagasin').hidden = true;
   supprimerMagasin(aboCourant);
@@ -6847,7 +7119,9 @@ ouvrirBase()
     appliquerExpress();
     allerA('accueil');
     if (express) expressReprendre();
+    initialiserGerant();
     importerPartageAuto(); // client venu par un QR code : le plan du magasin se charge tout seul
+     // client venu par un QR code : le plan du magasin se charge tout seul
   });
 </script>
 <!-- mastercode:modules:start -->
