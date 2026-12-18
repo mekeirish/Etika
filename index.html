@@ -147,6 +147,14 @@ body.scan #zoneCamera { height: 50vh; }
 body.scan .navTableau, body.scan .aide, body.scan #liste, body.scan #btnCapture { display: none; }
 #btnTerminer { display: none; }
 body.scan #btnTerminer { display: block; }
+/* Passage manuel à la ligne suivante : grand bouton au-dessus des autres pendant le relevé */
+#btnLigneSuivante { display: none; }
+body.scan .actions { flex-wrap: wrap; }
+body.scan #btnLigneSuivante {
+  display: block; flex-basis: 100%; order: -1;
+  border: 2px solid #2ee58c; font-weight: 800;
+}
+body.unique #btnLigneSuivante { display: none !important; }
 #toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 4;
   display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px;
@@ -1326,6 +1334,7 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
   <button id="btnCamera" class="principal">📷 Ouvrir la caméra</button>
   <button id="btnCapture" hidden>Capturer</button>
 <button id="btnTerminer" class="principal">✓ Terminer le tableau</button>
+<button id="btnLigneSuivante">⤵ Ligne suivante</button>
 </div>
 
 <div id="zoneReleve">
@@ -2115,6 +2124,16 @@ function suivreImage() {
       bip(SON.perdu);
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     }
+    // Perdu depuis un moment mais l'image est nette (l'étagère est à nouveau visible) : le suivi repart de l'image
+    // actuelle. Les positions restent approximatives jusqu'à ce qu'une étiquette déjà scannée soit revue (recalage).
+    if (suivi.perdu && suivi.mauvais > 30 && img.contraste > 1) {
+      // Le relevé se fait de gauche à droite : on suppose que le téléphone a avancé d'un écran dans le sens du dernier
+      // mouvement, pour que les nouvelles étiquettes se rangent après celles déjà scannées
+      const sens = suivi.vitesse[0] > 0 ? 1 : -1;
+      suivi.T = [suivi.T[0] + sens * v.videoWidth, suivi.T[1]];
+      Object.assign(suivi, { ref: img, Tref: suivi.T.slice(), off: [0, 0], vitesse: [0, 0], temps: maintenant,
+        perdu: false, mauvais: 0, approx: true });
+    }
     return;
   }
   // Précision sous le pixel (sommet de la parabole)
@@ -2146,7 +2165,7 @@ function boucleSuivi() {
 // Nouvelle série de scans : les positions repartent de zéro, à partir de la ligne choisie
 function nouvelleSession() {
   Object.assign(suivi, {
-    T: [0, 0], Tref: [0, 0], off: [0, 0], vitesse: [0, 0], ref: null, perdu: false, mauvais: 0,
+    T: [0, 0], Tref: [0, 0], off: [0, 0], vitesse: [0, 0], ref: null, perdu: false, approx: false, mauvais: 0,
     session: Date.now().toString(36), ligneDepart: donnees.ligne, derniereLigne: 0
   });
   rejets = [];
@@ -2375,12 +2394,14 @@ function capterEcran(photo, coins, ox, oy, T, fiable, forcer) {
   const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   const vu = [xs.reduce((s, x) => s + x, 0) / 4 + ox, ys.reduce((s, y) => s + y, 0) / 4 + oy];
   const monde = [vu[0] - T[0], vu[1] - T[1]];
-  if (fiable && !forcer) {
+  if (fiable && !forcer && !suivi.approx) {
     const deja = a => a.pos && a.pos.s === suivi.session && proche(a.pos, monde, w, h);
     const rejetee = z => z.jusqua > Date.now() && proche(z, monde, w, h);
     if (donnees.articles.some(deja) || rejets.some(rejetee)) return;
-  } else if (file.length) {
-    return; // suivi perdu : une étiquette à la fois, les doublons sont vérifiés par le code-barres
+  } else if (file.length || (suivi.perdu && !forcer)) {
+    // Suivi perdu : on attend qu'il reparte (moins d'une seconde) pour placer l'étiquette au bon endroit.
+    // Suivi approximatif : une étiquette à la fois, les doublons sont vérifiés par le code-barres
+    return;
   }
   const article = {
     id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau,
@@ -2559,7 +2580,7 @@ function resoudre(prise, lecture) {
       const d = [0, 1].map(i => prise.vu[i] - (i ? meme.pos.y : meme.pos.x) - prise.T[i]);
       suivi.T = [suivi.T[0] + d[0], suivi.T[1] + d[1]];
       suivi.Tref = [suivi.Tref[0] + d[0], suivi.Tref[1] + d[1]];
-      if (suivi.perdu) Object.assign(suivi, { perdu: false, mauvais: 0, ref: null });
+      if (suivi.perdu || suivi.approx) Object.assign(suivi, { perdu: false, approx: false, mauvais: 0, ref: null });
       toast(`↺ Recalé sur ${meme.nom || 'l’étiquette'}`, 'info');
     } else if (memeCode && meme.session !== suivi.session) {
       if (meme.rayon !== a.rayon || meme.tableau !== a.tableau) {
@@ -2583,32 +2604,18 @@ function resoudre(prise, lecture) {
     : `✓ ${a.nom || 'Étiquette'}${a.prix ? ' · ' + a.prix + ' €' : ''}`, a.averifier ? 'doute' : '', a);
   finir();
 }
-// Range les étiquettes de la session : même hauteur = même ligne, puis de gauche à droite
+// Range les étiquettes de la session : chacune garde la ligne choisie au moment du scan
+// (passage de ligne manuel, bouton « Ligne suivante »), puis de gauche à droite dans la ligne
 function ranger() {
   const r = donnees.rayon, t = donnees.tableau;
   const places = donnees.articles.filter(a =>
     a.rayon === r && a.tableau === t && a.pos && a.pos.s === suivi.session);
   if (!places.length) return;
-  const hauteurs = places.map(a => a.pos.h).sort((x, y) => x - y);
-  const ecart = hauteurs[hauteurs.length >> 1] * 2;
-  const lignes = [];
-  places.slice().sort((a, b) => a.pos.y - b.pos.y).forEach(a => {
-    const derniere = lignes[lignes.length - 1];
-    if (derniere && a.pos.y - derniere.y < ecart) {
-      derniere.items.push(a);
-      derniere.y = derniere.items.reduce((s, x) => s + x.pos.y, 0) / derniere.items.length;
-    } else {
-      lignes.push({ y: a.pos.y, items: [a] });
-    }
-  });
+  // Pas de détection automatique des lignes : la hauteur à l'écran ne change plus la ligne d'une étiquette
+  places.sort((a, b) => a.ligne - b.ligne || a.pos.x - b.pos.x);
   donnees.articles = donnees.articles.filter(a => !places.includes(a));
-  lignes.forEach((ligne, i) => {
-    ligne.items.sort((a, b) => a.pos.x - b.pos.x).forEach(a => {
-      a.ligne = suivi.ligneDepart + i;
-      donnees.articles.push(a);
-    });
-  });
-  donnees.lignes[r + '-' + t] = Math.max(nbLignes(r, t), suivi.ligneDepart + lignes.length - 1);
+  places.forEach(a => donnees.articles.push(a));
+  donnees.lignes[r + '-' + t] = Math.max(nbLignes(r, t), ...places.map(a => a.ligne));
 }
 // Bandeau en bas de l'écran pendant 4 s, avec « Annuler » si une étiquette vient d'être ajoutée
 // (ou si une fonction est donnée à la place de l'étiquette : son bouton s'appelle « libelle »)
@@ -2637,6 +2644,7 @@ function toast(texte, genre, article, libelle, duree) {
 async function terminer() {
   const cameraOuverte = !!flux;
   if (flux) fermerCamera();
+  $('revue').dataset.camera = cameraOuverte ? '1' : ''; // « Tableau suivant » rouvrira la caméra
   $('revue').hidden = false;
   afficher();
   $('zoneReleve').scrollTop = 0;
@@ -2650,9 +2658,8 @@ async function terminer() {
   sauver();
   afficher();
   sauvegardeAuto();
-  // Tout est bon et il reste un tableau à droite : on y passe tout seul (sauf si l'on touche « Rester »)
-  const doutes = donnees.articles.filter(a => a.rayon === r && a.tableau === t && a.averifier).length;
-  if (!majMode && !doutes && t < nbTableaux(r)) suiteAutomatique(r, t, cameraOuverte);
+  // Passage au tableau suivant : seulement au clic sur « Tableau suivant ▶ » (choix manuel, plus sûr)
+  // (l'ancien passage automatique après 3 s est retiré)
 }
 // Récapitulatif du tableau : nombre d'étiquettes, lignes, et liste de celles à vérifier
 function afficherRevue() {
@@ -2684,6 +2691,8 @@ function afficherRevue() {
   el('button', 'Tableau suivant ▶', 'principal', actions).onclick = () => {
     revue.hidden = true;
     changerTableau(1);
+    if (revue.dataset.camera && !flux) basculerCamera(); // la caméra était ouverte : on continue le relevé
+    toast(`Tableau ${donnees.tableau} · ligne 1 : balayez-la de gauche à droite`, 'info', null, null, 2500);
   };
 }
 // Écran de scan : grande caméra, mini-tableau et bouton « Terminer »
@@ -3156,7 +3165,7 @@ function dessinerTableau(svg, r, t, cible) {
       if (choisie) {
         svgEl(svg, 'text', {
           x: L / 2 + 18, y: milieu - 6, fill: '#2ee58c', 'font-size': 12, 'text-anchor': 'middle'
-        }, '▶ Départ : balayez en zigzag');
+        }, '▶ Balayez cette ligne de gauche à droite');
       }
       continue;
     }
@@ -7211,6 +7220,23 @@ function choisirLigne(l) {
   sauver();
   afficher();
 }
+// Bouton « Ligne suivante » : passage manuel à la ligne du dessous (créée si besoin, 12 au maximum)
+function ligneSuivante() {
+  const r = donnees.rayon, t = donnees.tableau;
+  if (donnees.ligne >= 12) {
+    toast('12 lignes au maximum : touchez « Terminer le tableau »', 'info');
+    return;
+  }
+  donnees.ligne++;
+  donnees.lignes[r + '-' + t] = Math.max(nbLignes(r, t), donnees.ligne);
+  // Même série de scans : les étiquettes des lignes déjà faites, si elles repassent dans l'image, ne sont pas reprises
+  bip(SON.ligne);
+  if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+  toast(`Ligne ${donnees.ligne} : balayez-la de gauche à droite`, 'info', null, null, 2500);
+  sauver();
+  afficher();
+}
+$('btnLigneSuivante').onclick = ligneSuivante;
 
 // Tableau suivant ; depuis le dernier, « ＋ » en crée un nouveau
 function changerTableau(pas) {
