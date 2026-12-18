@@ -1889,6 +1889,15 @@ const ZONES = {
   euros:    [.45, .37, .81, .86, 80],
   centimes: [.80, .63, 1, .87, 60]
 };
+// Étiquette « Marque Repère » : le logo remplace la marque, le prix unitaire (à gauche) et le format
+// (à côté) sont sur une même ligne sous le nom, les centimes commencent plus à gauche.
+// Seules les zones différentes sont listées ; les autres (nom, code-barres, repère) restent celles de ZONES.
+const ZONES_REPERE = {
+  unitaire: [0, .19, .33, .36, 50],
+  format:   [.33, .19, .60, .36, 50],
+  euros:    [.45, .30, .74, .90, 80],
+  centimes: [.74, .58, 1, .90, 60]
+};
 // Caractères possibles dans le nom et la marque d'une étiquette (majuscules, chiffres, ponctuation simple)
 const TEXTE_ETIQUETTE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ0123456789 &\'./%+,()-';
 const LISTES = {
@@ -2265,8 +2274,9 @@ function preparerZone(ecran, [x1, y1, x2, y2, taille]) {
   return toile;
 }
 
-async function lireZone(ecran, nom, taille) {
-  const zone = ZONES[nom].slice();
+// « zones » : ZONES par défaut, ou ZONES_REPERE pour l'étiquette Marque Repère
+async function lireZone(ecran, nom, taille, zones = ZONES) {
+  const zone = zones[nom].slice();
   if (taille) zone[4] = taille;
   const image = preparerZone(ecran, zone);
   if (!image) return '';
@@ -2394,11 +2404,22 @@ async function lireTexte(ecran) {
   for (const nom of Object.keys(ZONES)) {
     if (nom !== 'ean') t[nom] = await lireZone(ecran, nom);
   }
+  // Étiquette « Marque Repère » : si le modèle classique ne donne ni format ni prix unitaire,
+  // on relit ces zones avec les positions de ce modèle (la marque est un logo : elle reste vide)
+  let zones = ZONES;
+  if (!lireFormat(t.format) && !lireUnitaire(t.unitaire)) {
+    const repere = {};
+    for (const nom of Object.keys(ZONES_REPERE)) repere[nom] = await lireZone(ecran, nom, 0, ZONES_REPERE);
+    if (/\d{1,3} ?[.,] ?\d{2} ?[€E/]{0,2} ?(L|kg|k9)\b/i.test(repere.unitaire)) {
+      Object.assign(t, repere, { marque: '' });
+      zones = ZONES_REPERE;
+    }
+  }
   // Format et prix unitaire illisibles : on relit à d'autres tailles
   for (const [nom, analyse] of [['format', lireFormat], ['unitaire', lireUnitaire]]) {
     for (const k of [.8, 1.25]) {
       if (analyse(t[nom])) break;
-      t[nom] = await lireZone(ecran, nom, Math.round(ZONES[nom][4] * k));
+      t[nom] = await lireZone(ecran, nom, Math.round(zones[nom][4] * k), zones);
     }
   }
   const format = lireFormat(t.format);
@@ -2406,7 +2427,19 @@ async function lireTexte(ecran) {
   // L'unité du prix unitaire suit le format : g / kg → €/kg ; ml / cl / L → €/L
   if (unitaire && format) unitaire = unitaire.replace(/€\/(L|kg)$/, /g$/.test(format) ? '€/kg' : '€/L');
   const repere = t.code.match(/([A-Z]{2,6}) *-? *(\d{2,4})/);
-  const euros = t.euros.replace(/\D/g, ''), centimes = t.centimes.replace(/\D/g, '');
+  const euros = t.euros.replace(/\D/g, '');
+  let centimes = t.centimes.replace(/\D/g, '');
+  // Reflet ou chiffres pâles : si le prix lu s'écarte du calcul format × prix unitaire (ou n'a pas 2 chiffres de centimes),
+  // on relit les centimes un peu décalés ou à une autre taille, et on garde la première lecture cohérente
+  const calcul = prixCalcule(format, unitaire);
+  const incoherent = c => calcul && euros && (c.length !== 2 || Math.abs(Number(euros + '.' + c) - calcul) > .02);
+  if (incoherent(centimes)) {
+    const [x1, y1, x2, y2, h] = zones.centimes;
+    for (const [dx, taille] of [[.02, h], [.02, 40], [0, 80], [.04, h], [.02, 140]]) {
+      const lu = (await lireZone(ecran, 'centimes', taille, { centimes: [x1 + dx, y1, x2, y2 - .02, h] })).replace(/\D/g, '');
+      if (!incoherent(lu)) { centimes = lu; break; }
+    }
+  }
   return {
     nom: nettoyerTexte(t.nom),
     marque: nettoyerTexte(t.marque),
