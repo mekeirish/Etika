@@ -2167,7 +2167,7 @@ function boucleSuivi() {
 function suivrePistes(ecrans, photo) {
   const maintenant = performance.now(), glisse = suivi.glisse || [0, 0];
   const pixels = ecrans.length ? photo.getContext('2d').getImageData(0, 0, photo.width, photo.height) : null;
-  suivi.pistes = (suivi.pistes || []).filter(p => maintenant - p.vu < 1500);
+  suivi.pistes = (suivi.pistes || []).filter(p => maintenant - p.vu < 3000);
   const reperes = ecrans.map(coins => {
     const xs = coins.map(c => c[0]), ys = coins.map(c => c[1]);
     return {
@@ -2182,20 +2182,20 @@ function suivrePistes(ecrans, photo) {
     const dt = maintenant - p.vu;
     const ecart = Math.hypot((r.x - p.x - glisse[0] * dt) / r.w, (r.y - p.y - glisse[1] * dt) / r.h);
     // Même place mais contenu différent (la caméra a sauté d'une étiquette à une autre) : ce n'est pas la même piste
-    if (ecart < .5 && ressemblanceEmpreintes(r.empreinte, p.empreinte) > SEUIL_EMPREINTE) paires.push({ r, p, ecart });
+    if (ecart < .6 && ressemblanceEmpreintes(r.empreinte, p.empreinte) > SEUIL_EMPREINTE) paires.push({ r, p, ecart });
   }));
   const mouvements = [];
   paires.sort((a, b) => a.ecart - b.ecart).forEach(({ r, p }) => {
     if (r.piste || p.vu === maintenant) return;
     const dt = maintenant - p.vu;
     if (dt > 0) mouvements.push([(r.x - p.x) / dt, (r.y - p.y) / dt]);
-    Object.assign(p, { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte });
+    Object.assign(p, { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, vus: (p.vus || 1) + 1 });
     r.piste = p;
   });
   reperes.forEach(r => {
     if (r.piste) return;
     suivi.compteur = (suivi.compteur || 0) + 1;
-    r.piste = { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, captee: false, essais: 0, ordre: suivi.compteur };
+    r.piste = { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, captee: false, essais: 0, vus: 1, ordre: suivi.compteur };
     suivi.pistes.push(r.piste);
   });
   // Glissement de l'image (pixels par ms) : médiane des pistes retrouvées
@@ -2206,18 +2206,24 @@ function suivrePistes(ecrans, photo) {
   return reperes;
 }
 // Empreinte d'un écran d'étiquette : petite image grise (48 × 26) redressée et normalisée, pour reconnaître
-// le même écran d'une image à l'autre
-const SEUIL_EMPREINTE = .5;
+// le même écran d'une image à l'autre. Chaque case est la moyenne de 9 points : tolère le flou et le tremblement.
+const SEUIL_EMPREINTE = .3;
 function empreinteEcran(pixels, [a, b, c, d]) {
   const L = 48, H = 26, valeurs = new Float32Array(L * H);
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < L; i++) {
-      const u = (i + .5) / L, v = (j + .5) / H;
-      const x = (a[0] + (b[0] - a[0]) * u) * (1 - v) + (d[0] + (c[0] - d[0]) * u) * v;
-      const y = (a[1] + (b[1] - a[1]) * u) * (1 - v) + (d[1] + (c[1] - d[1]) * u) * v;
-      const k = 4 * (Math.min(pixels.height - 1, Math.max(0, Math.round(y))) * pixels.width
-        + Math.min(pixels.width - 1, Math.max(0, Math.round(x))));
-      valeurs[j * L + i] = pixels.data[k] + pixels.data[k + 1] + pixels.data[k + 2];
+      let somme = 0;
+      for (let sj = 0; sj < 3; sj++) {
+        for (let si = 0; si < 3; si++) {
+          const u = (i + (si + .5) / 3) / L, v = (j + (sj + .5) / 3) / H;
+          const x = (a[0] + (b[0] - a[0]) * u) * (1 - v) + (d[0] + (c[0] - d[0]) * u) * v;
+          const y = (a[1] + (b[1] - a[1]) * u) * (1 - v) + (d[1] + (c[1] - d[1]) * u) * v;
+          const k = 4 * (Math.min(pixels.height - 1, Math.max(0, Math.round(y))) * pixels.width
+            + Math.min(pixels.width - 1, Math.max(0, Math.round(x))));
+          somme += pixels.data[k] + pixels.data[k + 1] + pixels.data[k + 2];
+        }
+      }
+      valeurs[j * L + i] = somme;
     }
   }
   const moyenne = valeurs.reduce((s, x) => s + x, 0) / valeurs.length;
@@ -2431,7 +2437,8 @@ async function lire(forcer) {
     }
     // Chaque étiquette n'est prise qu'une fois, dans l'ordre où elle apparaît (« Capturer » reprend tout ce qui est visible)
     for (const { coins, piste } of suivrePistes(ecrans, photo)) {
-      if (forcer || !piste.captee) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
+      // Une étiquette est prise quand elle a été vue sur 2 images de suite (écran stable, lecture plus sûre)
+      if (forcer || (!piste.captee && piste.vus >= 2)) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
     }
     $('etat').textContent = file.length ? `Lecture de ${file.length} étiquette(s)…` : 'Balayez les étiquettes de gauche à droite';
   } finally {
@@ -2471,15 +2478,13 @@ function capterEcran(photo, coins, ox, oy, T, fiable, forcer, piste) {
     ordre: piste ? piste.ordre : suivi.compteur // place dans la ligne : ordre d'apparition, de gauche à droite
   };
   CHAMPS.forEach(c => article[c] = '');
-  donnees.articles.push(article);
+  // Pas encore dans la ligne : l'étiquette n'apparaît qu'une fois lue (doublons et lectures ratées restent invisibles)
   file.push({ article, image: redresser(photo, coins), vu, T, piste });
   if (piste) {
     piste.captee = true;
     piste.essais++;
   }
-  ranger();
-  bip(SON.etiquette);
-  if (navigator.vibrate) navigator.vibrate(60);
+  // Le bip sonne quand l'étiquette est lue et ajoutée (voir resoudre)
   afficher();
   traiterFile();
 }
@@ -2621,7 +2626,8 @@ function resoudre(prise, lecture) {
     sauver();
     afficher();
   };
-  if (!donnees.articles.includes(a)) return; // supprimée ou annulée entre-temps
+  // L'étiquette lue rejoint la ligne maintenant (elle n'y était pas pendant la lecture)
+  if (!donnees.articles.includes(a)) donnees.articles.push(a); // supprimée ou annulée entre-temps
   const retirer = () => donnees.articles = donnees.articles.filter(x => x !== a);
 
   // Rien de lisible (étiquette floue, ou pas une étiquette) : si elle est encore visible, elle est relue
@@ -2660,7 +2666,11 @@ function resoudre(prise, lecture) {
   voter(a, lecture);
   delete a.enLecture;
   a.averifier = !a.ean || !a.sur;
-  if (a.averifier) bip(SON.doute); // capté sans suivi : pas de bip à la capture
+  if (a.averifier) bip(SON.doute);
+  else {
+    bip(SON.etiquette);
+    if (navigator.vibrate) navigator.vibrate(60);
+  } // capté sans suivi : pas de bip à la capture
   toast(a.averifier
     ? `⚠ À vérifier : ${a.nom || 'étiquette'}`
     : `✓ ${a.nom || 'Étiquette'}${a.prix ? ' · ' + a.prix + ' €' : ''}`, a.averifier ? 'doute' : '', a);
