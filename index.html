@@ -1885,7 +1885,8 @@ function toleranceCalcul(format) {
 function controlerPrix(a) {
   const calcul = prixCalcule(a.format, a.unitaire);
   const lu = a.prixLu || '';
-  a.sur = !!lu && !!calcul && Math.abs(lu - calcul) <= toleranceCalcul(a.format);
+  // Prix sûr : lu deux fois à l'identique, ou confirmé par le calcul format × prix unitaire (ces deux-là sont facultatifs)
+  a.sur = !!lu && (a.prixSur === '1' || (!!calcul && Math.abs(lu - calcul) <= toleranceCalcul(a.format)));
   a.prix = lu || calcul;
 }
 
@@ -2483,7 +2484,8 @@ function capterEcran(photo, coins, ox, oy, T, fiable, forcer, piste) {
   afficher();
   traiterFile();
 }
-// Lit tous les attributs d'une étiquette redressée
+// Lit une étiquette redressée. Obligatoire : le code-barres et le prix (confirmé par une 2e lecture).
+// Facultatif : nom, marque, format, prix unitaire, repère (lus une fois, sans relecture : vides si illisibles).
 async function lireTexte(ecran) {
   // Code-barres : lu à plusieurs tailles ; une 2e lecture doit confirmer la 1re
   const tailles = [50, 40, 60, 34];
@@ -2493,65 +2495,79 @@ async function lireTexte(ecran) {
     const controle = lireEan(await lireZone(ecran, 'ean', tailles[0]));
     if (controle && controle !== ean) ean = ''; // deux codes différents : on ne garde aucun des deux
   }
-  const t = {};
-  for (const nom of Object.keys(ZONES)) {
-    if (nom !== 'ean') t[nom] = await lireZone(ecran, nom);
-  }
-  // Prix en gros chiffres, format et prix unitaire doivent se recouper : prix ≈ format × prix unitaire
-  const recoupe = () => {
-    const f = lireFormat(t.format), calcul = prixCalcule(f, lireUnitaire(t.unitaire));
-    const e = t.euros.replace(/\D/g, ''), c = t.centimes.replace(/\D/g, '');
-    return !!calcul && !!e && c.length === 2 && Math.abs(Number(e + '.' + c) - calcul) <= toleranceCalcul(f);
+  // Prix en gros chiffres (euros + centimes), lu avec les positions d'un modèle d'étiquette ; « k » change la taille
+  const lirePrix = async (zones, k = 1) => {
+    const euros = (await lireZone(ecran, 'euros', Math.round(zones.euros[4] * k), zones)).replace(/\D/g, '');
+    const centimes = (await lireZone(ecran, 'centimes', Math.round(zones.centimes[4] * k), zones)).replace(/\D/g, '');
+    return euros && euros.length <= 3 && centimes.length === 2 ? `${Number(euros)}.${centimes}` : '';
   };
-  // Étiquette à logo (« Marque Repère », « Bio Village »…) : si la lecture classique ne se recoupe pas,
-  // on relit ces zones avec les positions de ce modèle (la marque est un logo : elle reste vide)
-  let zones = ZONES;
-  if (!recoupe()) {
-    const repere = {};
-    for (const nom of Object.keys(ZONES_REPERE)) repere[nom] = await lireZone(ecran, nom, 0, ZONES_REPERE);
-    if (/\d{1,3} ?[.,] ?\d{2} ?[€E/]{0,2} ?(L|kg|k9|P)\b/i.test(repere.unitaire)) {
-      Object.assign(t, repere, { marque: '' });
-      zones = ZONES_REPERE;
-    }
+  // Prix candidats : modèle classique et modèle à logo (« Marque Repère », « Bio Village »…).
+  // Un prix est « confirmé » quand une 2e lecture, à une autre taille, donne exactement le même.
+  const candidats = [];
+  for (const zones of [ZONES, ZONES_REPERE]) {
+    const prix = await lirePrix(zones);
+    if (!prix) continue;
+    candidats.push({ zones, prix, confirme: await lirePrix(zones, 1.25) === prix });
+    if (candidats[candidats.length - 1].confirme && zones === ZONES) break; // classique confirmé : inutile d'essayer l'autre
   }
-  // Format et prix unitaire illisibles : on relit à d'autres tailles
-  for (const [nom, analyse] of [['format', lireFormat], ['unitaire', lireUnitaire]]) {
-    for (const k of [.8, 1.25]) {
-      if (analyse(t[nom])) break;
-      t[nom] = await lireZone(ecran, nom, Math.round(zones[nom][4] * k), zones);
-    }
+  // Format et prix unitaire (facultatifs) : lus une fois par modèle candidat ; s'ils recoupent un prix
+  // (prix ≈ format × prix unitaire), ce prix est sûr et désigne le bon modèle d'étiquette
+  candidats.forEach(c => c.recoupe = false);
+  for (const c of candidats) {
+    c.format = lireFormat(await lireZone(ecran, 'format', 0, c.zones));
+    c.unitaire = lireUnitaire(await lireZone(ecran, 'unitaire', 0, c.zones));
+    const calcul = prixCalcule(c.format, c.unitaire);
+    c.recoupe = !!calcul && Math.abs(c.prix - calcul) <= toleranceCalcul(c.format);
   }
-  // Format mal lu (« 466 g » pour « 406 g ») : on le relit à d'autres tailles tant que le calcul ne recoupe pas le prix
-  for (const k of [.8, 1.25, 1.5]) {
-    if (recoupe() || !lireUnitaire(t.unitaire) || !t.euros) break;
-    const ancien = t.format;
-    t.format = await lireZone(ecran, 'format', Math.round(zones.format[4] * k), zones);
-    if (!recoupe()) t.format = ancien;
-  }
-  const format = lireFormat(t.format);
-  let unitaire = lireUnitaire(t.unitaire);
+  // Choix : le prix qui recoupe, sinon le prix confirmé (si les deux modèles ne se contredisent pas), sinon le 1er lu
+  const confirmes = candidats.filter(c => c.confirme);
+  const choisi = candidats.find(c => c.recoupe)
+    || (confirmes.length && confirmes.every(c => c.prix === confirmes[0].prix) ? confirmes[0] : null)
+    || candidats[0] || { zones: ZONES, prix: '', format: '', unitaire: '' };
+  const zones = choisi.zones;
+  let unitaire = choisi.unitaire || '';
   // L'unité du prix unitaire suit le format : g / kg → €/kg ; ml / cl / L → €/L ; pièces → €/P
-  if (unitaire && format) unitaire = unitaire.replace(/€\/(L|kg|P)$/, /P$/.test(format) ? '€/P' : /g$/.test(format) ? '€/kg' : '€/L');
-  const repere = t.code.match(/([A-Z]{2,6}) *-? *(\d{2,4})/);
-  const euros = t.euros.replace(/\D/g, '');
-  let centimes = t.centimes.replace(/\D/g, '');
-  // Reflet ou chiffres pâles : si le prix lu s'écarte du calcul format × prix unitaire (ou n'a pas 2 chiffres de centimes),
-  // on relit les centimes un peu décalés ou à une autre taille, et on garde la première lecture cohérente
-  const calcul = prixCalcule(format, unitaire);
-  const incoherent = c => calcul && euros && (c.length !== 2 || Math.abs(Number(euros + '.' + c) - calcul) > toleranceCalcul(format));
-  if (incoherent(centimes)) {
+  if (unitaire && choisi.format) unitaire = unitaire.replace(/€\/(L|kg|P)$/, /P$/.test(choisi.format) ? '€/P' : /g$/.test(choisi.format) ? '€/kg' : '€/L');
+  let prix = choisi.prix, format = choisi.format || '';
+  const calcul = () => prixCalcule(format, unitaire);
+  const coherent = p => !!calcul() && Math.abs(p - calcul()) <= toleranceCalcul(format);
+  // Prix sûr : il recoupe le calcul format × prix unitaire, ou il est confirmé sans contradiction
+  // (si format et prix unitaire sont lus mais donnent un autre prix, il y a un doute : on vérifie ci-dessous)
+  let sur = !!choisi.recoupe
+    || (choisi.confirme && confirmes.every(c => c.prix === choisi.prix) && !calcul());
+  const euros = prix.split('.')[0];
+  if (!sur && calcul() && euros) {
+    // Reflet ou chiffre pâle : centimes relus un peu décalés ou à une autre taille
     const [x1, y1, x2, y2, h] = zones.centimes;
-    for (const [dx, taille] of [[.02, h], [.02, 40], [0, 80], [.04, h], [.02, 140]]) {
-      const lu = (await lireZone(ecran, 'centimes', taille, { centimes: [x1 + dx, y1, x2, y2 - .02, h] })).replace(/\D/g, '');
-      if (!incoherent(lu)) { centimes = lu; break; }
+    for (const [dx, taille] of [[.02, h], [.02, 40], [0, 80], [.04, h]]) {
+      const c = (await lireZone(ecran, 'centimes', taille, { centimes: [x1 + dx, y1, x2, y2 - .02, h] })).replace(/\D/g, '');
+      if (c.length === 2 && coherent(`${euros}.${c}`)) {
+        prix = `${euros}.${c}`;
+        sur = true;
+        break;
+      }
+    }
+    // Format mal lu (« 466 g » pour « 406 g ») : relu à d'autres tailles tant que le calcul ne recoupe pas le prix
+    for (const k of [.8, 1.25, 1.5]) {
+      if (sur) break;
+      const f = lireFormat(await lireZone(ecran, 'format', Math.round(zones.format[4] * k), zones));
+      if (f && Math.abs(prix - prixCalcule(f, unitaire)) <= toleranceCalcul(f)) {
+        format = f;
+        sur = true;
+      }
     }
   }
+  // Facultatif, une seule lecture : nom, marque (absente sur les étiquettes à logo), repère du rayon
+  const nom = await lireZone(ecran, 'nom');
+  const marque = zones === ZONES ? await lireZone(ecran, 'marque') : '';
+  const repere = (await lireZone(ecran, 'code')).match(/([A-Z]{2,6}) *-? *(\d{2,4})/);
   return {
-    nom: nettoyerTexte(t.nom),
-    marque: nettoyerTexte(t.marque),
+    nom: nettoyerTexte(nom),
+    marque: nettoyerTexte(marque),
     format,
     unitaire,
-    prixLu: euros && centimes.length === 2 ? `${Number(euros)}.${centimes}` : '',
+    prixLu: prix,
+    prixSur: sur ? '1' : '',
     ean,
     code: repere ? repere[1] + '-' + repere[2] : ''
   };
@@ -5868,7 +5884,7 @@ function couperService(code) {
 // Prix confirmé par le calcul format × prix unitaire : mis à jour ; sinon : marquée « à vérifier ».
 // Renvoie true si un changement de prix a été trouvé.
 function majPrixEtiquette(meme, lecture) {
-  const essai = { format: lecture.format || meme.format, unitaire: lecture.unitaire, prixLu: lecture.prixLu };
+  const essai = { format: lecture.format || meme.format, unitaire: lecture.unitaire, prixLu: lecture.prixLu, prixSur: lecture.prixSur };
   controlerPrix(essai);
   if (!essai.prix || Number(essai.prix) === Number(meme.prix)) return false;
   const nouveau = Number(essai.prix).toFixed(2);
@@ -5880,6 +5896,7 @@ function majPrixEtiquette(meme, lecture) {
   };
   if (meme.votes) {
     delete meme.votes.prixLu; // les anciennes lectures du prix sont périmées
+    delete meme.votes.prixSur;
     delete meme.votes.unitaire;
   }
   if (essai.sur) {
