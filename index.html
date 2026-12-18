@@ -2157,15 +2157,85 @@ function suivreImage() {
     Object.assign(suivi, { ref: img, Tref: suivi.T.slice(), off: [0, 0] });
   }
 }
+// Suivi image par image désactivé : les étiquettes sont prises dans l'ordre où elles apparaissent (voir suivrePistes)
 function boucleSuivi() {
   if (!flux) return;
-  if (mode === 'etiquettes') suivreImage();
-  requestAnimationFrame(boucleSuivi);
+}
+// Relevé de gauche à droite, sans retour en arrière : chaque écran d'étiquette repéré est suivi d'une image à l'autre
+// (même écran, un peu déplacé = même « piste »). Une piste n'est prise qu'une fois ; les nouvelles pistes reçoivent
+// un numéro d'ordre croissant, de gauche à droite : c'est l'ordre des étiquettes dans la ligne.
+function suivrePistes(ecrans, photo) {
+  const maintenant = performance.now(), glisse = suivi.glisse || [0, 0];
+  const pixels = ecrans.length ? photo.getContext('2d').getImageData(0, 0, photo.width, photo.height) : null;
+  suivi.pistes = (suivi.pistes || []).filter(p => maintenant - p.vu < 1500);
+  const reperes = ecrans.map(coins => {
+    const xs = coins.map(c => c[0]), ys = coins.map(c => c[1]);
+    return {
+      coins, x: xs.reduce((s, x) => s + x, 0) / 4, y: ys.reduce((s, y) => s + y, 0) / 4,
+      w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys),
+      empreinte: empreinteEcran(pixels, coins)
+    };
+  }).sort((a, b) => a.x - b.x);
+  // Associations les plus sûres d'abord : écart à la position prévue (dernière position + glissement de l'image)
+  const paires = [];
+  reperes.forEach(r => suivi.pistes.forEach(p => {
+    const dt = maintenant - p.vu;
+    const ecart = Math.hypot((r.x - p.x - glisse[0] * dt) / r.w, (r.y - p.y - glisse[1] * dt) / r.h);
+    // Même place mais contenu différent (la caméra a sauté d'une étiquette à une autre) : ce n'est pas la même piste
+    if (ecart < .5 && ressemblanceEmpreintes(r.empreinte, p.empreinte) > SEUIL_EMPREINTE) paires.push({ r, p, ecart });
+  }));
+  const mouvements = [];
+  paires.sort((a, b) => a.ecart - b.ecart).forEach(({ r, p }) => {
+    if (r.piste || p.vu === maintenant) return;
+    const dt = maintenant - p.vu;
+    if (dt > 0) mouvements.push([(r.x - p.x) / dt, (r.y - p.y) / dt]);
+    Object.assign(p, { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte });
+    r.piste = p;
+  });
+  reperes.forEach(r => {
+    if (r.piste) return;
+    suivi.compteur = (suivi.compteur || 0) + 1;
+    r.piste = { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, captee: false, essais: 0, ordre: suivi.compteur };
+    suivi.pistes.push(r.piste);
+  });
+  // Glissement de l'image (pixels par ms) : médiane des pistes retrouvées
+  if (mouvements.length) {
+    const mediane = i => mouvements.map(m => m[i]).sort((a, b) => a - b)[mouvements.length >> 1];
+    suivi.glisse = [mediane(0), mediane(1)];
+  }
+  return reperes;
+}
+// Empreinte d'un écran d'étiquette : petite image grise (48 × 26) redressée et normalisée, pour reconnaître
+// le même écran d'une image à l'autre
+const SEUIL_EMPREINTE = .5;
+function empreinteEcran(pixels, [a, b, c, d]) {
+  const L = 48, H = 26, valeurs = new Float32Array(L * H);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < L; i++) {
+      const u = (i + .5) / L, v = (j + .5) / H;
+      const x = (a[0] + (b[0] - a[0]) * u) * (1 - v) + (d[0] + (c[0] - d[0]) * u) * v;
+      const y = (a[1] + (b[1] - a[1]) * u) * (1 - v) + (d[1] + (c[1] - d[1]) * u) * v;
+      const k = 4 * (Math.min(pixels.height - 1, Math.max(0, Math.round(y))) * pixels.width
+        + Math.min(pixels.width - 1, Math.max(0, Math.round(x))));
+      valeurs[j * L + i] = pixels.data[k] + pixels.data[k + 1] + pixels.data[k + 2];
+    }
+  }
+  const moyenne = valeurs.reduce((s, x) => s + x, 0) / valeurs.length;
+  const ecartType = Math.sqrt(valeurs.reduce((s, x) => s + (x - moyenne) ** 2, 0) / valeurs.length) || 1;
+  return valeurs.map(x => (x - moyenne) / ecartType);
+}
+// Ressemblance de deux empreintes : de -1 (opposées) à 1 (identiques)
+function ressemblanceEmpreintes(x, y) {
+  if (!x || !y) return 1;
+  let somme = 0;
+  for (let i = 0; i < x.length; i++) somme += x[i] * y[i];
+  return somme / x.length;
 }
 // Nouvelle série de scans : les positions repartent de zéro, à partir de la ligne choisie
 function nouvelleSession() {
   Object.assign(suivi, {
     T: [0, 0], Tref: [0, 0], off: [0, 0], vitesse: [0, 0], ref: null, perdu: false, approx: false, mauvais: 0,
+    pistes: [], glisse: [0, 0], compteur: 0,
     session: Date.now().toString(36), ligneDepart: donnees.ligne, derniereLigne: 0
   });
   rejets = [];
@@ -2344,7 +2414,6 @@ async function lire(forcer) {
       return true;
     }
     const photo = photographier(), v = $('video');
-    const T = suivi.T.slice(), fiable = !suivi.perdu;
     // Décalage entre la partie visible à l'écran et l'image vidéo complète
     const ox = (v.videoWidth - photo.width) / 2, oy = (v.videoHeight - photo.height) / 2;
     const ecrans = trouverEcrans(photo);
@@ -2360,9 +2429,11 @@ async function lire(forcer) {
       const x = (photo.width - l) / 2, y = (photo.height - h) / 2;
       ecrans.push([[x, y], [x + l, y], [x + l, y + h], [x, y + h]]);
     }
-    for (const coins of ecrans) capterEcran(photo, coins, ox, oy, T, fiable, forcer);
-    $('etat').textContent = suivi.perdu ? '⚠ Suivi perdu : visez une étiquette déjà scannée'
-      : file.length ? `Lecture de ${file.length} étiquette(s)…` : 'Balayez les étiquettes';
+    // Chaque étiquette n'est prise qu'une fois, dans l'ordre où elle apparaît (« Capturer » reprend tout ce qui est visible)
+    for (const { coins, piste } of suivrePistes(ecrans, photo)) {
+      if (forcer || !piste.captee) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
+    }
+    $('etat').textContent = file.length ? `Lecture de ${file.length} étiquette(s)…` : 'Balayez les étiquettes de gauche à droite';
   } finally {
     occupe = false;
   }
@@ -2372,7 +2443,7 @@ async function lire(forcer) {
 async function boucle() {
   while (flux) {
     if ($('fiche').hidden) await lire(false);
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(r => setTimeout(r, 250));
   }
 }
 
@@ -2388,36 +2459,27 @@ let file = [], rejets = [], fileActive = false, minuteurToast = null;
 function proche(p, monde, w, h) {
   return Math.abs(p.x - monde[0]) < w * .6 && Math.abs(p.y - monde[1]) < h * .6;
 }
-// Étiquette repérée : point gris ajouté tout de suite, bip, lecture du texte en arrière-plan
-function capterEcran(photo, coins, ox, oy, T, fiable, forcer) {
+// Étiquette repérée : point gris ajouté tout de suite à la suite de la ligne, bip, lecture du texte en arrière-plan
+function capterEcran(photo, coins, ox, oy, T, fiable, forcer, piste) {
   const xs = coins.map(c => c[0]), ys = coins.map(c => c[1]);
-  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   const vu = [xs.reduce((s, x) => s + x, 0) / 4 + ox, ys.reduce((s, y) => s + y, 0) / 4 + oy];
-  const monde = [vu[0] - T[0], vu[1] - T[1]];
-  if (fiable && !forcer && !suivi.approx) {
-    const deja = a => a.pos && a.pos.s === suivi.session && proche(a.pos, monde, w, h);
-    const rejetee = z => z.jusqua > Date.now() && proche(z, monde, w, h);
-    if (donnees.articles.some(deja) || rejets.some(rejetee)) return;
-  } else if (file.length || (suivi.perdu && !forcer)) {
-    // Suivi perdu : on attend qu'il reparte (moins d'une seconde) pour placer l'étiquette au bon endroit.
-    // Suivi approximatif : une étiquette à la fois, les doublons sont vérifiés par le code-barres
-    return;
-  }
+  // Doublons : le même écran n'est pas repris (suivrePistes), puis le code-barres est vérifié après lecture
+  if (!piste) suivi.compteur = (suivi.compteur || 0) + 1;
   const article = {
     id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau,
-    ligne: donnees.ligne, session: suivi.session, enLecture: true,
-    pos: fiable ? { x: monde[0], y: monde[1], w, h, s: suivi.session } : null
+    ligne: donnees.ligne, session: suivi.session, enLecture: true, pos: null,
+    ordre: piste ? piste.ordre : suivi.compteur // place dans la ligne : ordre d'apparition, de gauche à droite
   };
   CHAMPS.forEach(c => article[c] = '');
   donnees.articles.push(article);
-  file.push({ article, image: redresser(photo, coins), vu, T });
-  if (fiable) {
-    ranger();
-    const nouvelleLigne = suivi.derniereLigne && article.ligne !== suivi.derniereLigne;
-    suivi.derniereLigne = donnees.ligne = article.ligne;
-    bip(nouvelleLigne ? SON.ligne : SON.etiquette);
-    if (navigator.vibrate) navigator.vibrate(nouvelleLigne ? [60, 60, 60] : 60);
+  file.push({ article, image: redresser(photo, coins), vu, T, piste });
+  if (piste) {
+    piste.captee = true;
+    piste.essais++;
   }
+  ranger();
+  bip(SON.etiquette);
+  if (navigator.vibrate) navigator.vibrate(60);
   afficher();
   traiterFile();
 }
@@ -2562,10 +2624,11 @@ function resoudre(prise, lecture) {
   if (!donnees.articles.includes(a)) return; // supprimée ou annulée entre-temps
   const retirer = () => donnees.articles = donnees.articles.filter(x => x !== a);
 
-  // Rien de lisible : ce n'était sans doute pas une étiquette
+  // Rien de lisible (étiquette floue, ou pas une étiquette) : si elle est encore visible, elle est relue
+  // à l'image suivante (3 essais au plus) et garde sa place dans la ligne
   if (!lecture.ean && !(lecture.nom && lecture.prixLu)) {
     retirer();
-    if (a.pos) rejets.push({ x: a.pos.x, y: a.pos.y, jusqua: Date.now() + 6000 });
+    if (prise.piste && prise.piste.essais < 3) prise.piste.captee = false;
     return finir();
   }
 
@@ -2597,22 +2660,21 @@ function resoudre(prise, lecture) {
   voter(a, lecture);
   delete a.enLecture;
   a.averifier = !a.ean || !a.sur;
-  if (a.averifier) bip(SON.doute);
-  else if (!a.pos) bip(SON.etiquette); // capté sans suivi : pas de bip à la capture
+  if (a.averifier) bip(SON.doute); // capté sans suivi : pas de bip à la capture
   toast(a.averifier
     ? `⚠ À vérifier : ${a.nom || 'étiquette'}`
     : `✓ ${a.nom || 'Étiquette'}${a.prix ? ' · ' + a.prix + ' €' : ''}`, a.averifier ? 'doute' : '', a);
   finir();
 }
 // Range les étiquettes de la session : chacune garde la ligne choisie au moment du scan
-// (passage de ligne manuel, bouton « Ligne suivante »), puis de gauche à droite dans la ligne
+// (bouton « Ligne suivante »), puis l'ordre où elles sont apparues (relevé de gauche à droite)
 function ranger() {
   const r = donnees.rayon, t = donnees.tableau;
   const places = donnees.articles.filter(a =>
-    a.rayon === r && a.tableau === t && a.pos && a.pos.s === suivi.session);
+    a.rayon === r && a.tableau === t && a.session === suivi.session && a.ordre != null);
   if (!places.length) return;
-  // Pas de détection automatique des lignes : la hauteur à l'écran ne change plus la ligne d'une étiquette
-  places.sort((a, b) => a.ligne - b.ligne || a.pos.x - b.pos.x);
+  // Pas de détection automatique des lignes ni des positions : ligne choisie, puis ordre d'apparition
+  places.sort((a, b) => a.ligne - b.ligne || a.ordre - b.ordre);
   donnees.articles = donnees.articles.filter(a => !places.includes(a));
   places.forEach(a => donnees.articles.push(a));
   donnees.lignes[r + '-' + t] = Math.max(nbLignes(r, t), ...places.map(a => a.ligne));
@@ -3218,6 +3280,10 @@ function dessinerTableau(svg, r, t, cible) {
 function deplacerEtiquette(a, place, ligne) {
   if (ligne) a.ligne = ligne;
   delete a.pos; // placée à la main : le rangement automatique ne la déplace plus
+  // Tableau retouché à la main : l'ordre actuel devient la référence, les prochains scans se rangent à la suite
+  donnees.articles.forEach(x => {
+    if (x.rayon === a.rayon && x.tableau === a.tableau) delete x.ordre;
+  });
   const autres = etiquettesDe(a.rayon, a.tableau, a.ligne).filter(x => x !== a);
   donnees.articles = donnees.articles.filter(x => x !== a);
   if (!autres.length) {
