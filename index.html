@@ -1799,8 +1799,9 @@ const iciRecu = (() => {
 })();
 
 let audio = null;
+// « prise » : petit son quand une étiquette commence à être lue (« tenez »), puis « etiquette » quand elle est lue (« suivante »)
 const SON = {
-  etiquette: [1500], ligne: [1000, 1600], trouve: [1100, 1700], inconnu: [260]
+  etiquette: [1500], ligne: [1000, 1600], trouve: [1100, 1700], inconnu: [260], prise: [700]
 };
 
 function bip(notes) {
@@ -2258,7 +2259,8 @@ async function lireZone(ecran, nom, taille, zones = ZONES, lisse = false) {
 }
 
 
-function dessinerReperes(photo, ecrans) {
+// Cadres des étiquettes repérées ; « couleurs » (une par cadre) : gris = repérée, orange = en lecture, vert = lue
+function dessinerReperes(photo, ecrans, couleurs = []) {
   const calque = $('calque');
   // Redimensionner une toile la recrée : seulement si la taille change, sinon on l'efface
   if (calque.width !== photo.width || calque.height !== photo.height) {
@@ -2267,9 +2269,11 @@ function dessinerReperes(photo, ecrans) {
   }
   const ctx = calque.getContext('2d');
   ctx.clearRect(0, 0, calque.width, calque.height);
-  ctx.strokeStyle = '#2ee58c';
-  ctx.lineWidth = photo.width / 150;
-  ecrans.forEach(coins => {
+  ecrans.forEach((coins, i) => {
+    const couleur = couleurs[i] || '#2ee58c';
+    ctx.strokeStyle = couleur;
+    // Étiquette en lecture : cadre plus épais (ne bougez pas)
+    ctx.lineWidth = photo.width / (couleur === '#ffb347' ? 90 : 150);
     ctx.beginPath();
     coins.forEach(([x, y]) => ctx.lineTo(x, y));
     ctx.closePath();
@@ -2289,9 +2293,9 @@ async function lire(forcer) {
     // Décalage entre la partie visible à l'écran et l'image vidéo complète
     const ox = (v.videoWidth - photo.width) / 2, oy = (v.videoHeight - photo.height) / 2;
     const ecrans = trouverEcrans(photo);
-    dessinerReperes(photo, ecrans);
     // Ajout d'une seule étiquette (bouton « + ») : lecture puis choix de l'emplacement
     if (ajoutUnique) {
+      dessinerReperes(photo, ecrans);
       await scanUnique(photo, ecrans);
       return true;
     }
@@ -2302,14 +2306,39 @@ async function lire(forcer) {
       ecrans.push([[x, y], [x + l, y], [x + l, y + h], [x, y + h]]);
     }
     // Chaque étiquette n'est prise qu'une fois, dans l'ordre où elle apparaît (« Capturer » reprend tout ce qui est visible)
-    for (const { coins, piste, w } of suivrePistes(ecrans, photo)) {
+    const reperes = suivrePistes(ecrans, photo), touche = suivi.toucher;
+    suivi.toucher = null;
+    let toucheTrouvee = false;
+    for (const { coins, piste, w } of reperes) {
+      // Étiquette touchée sur l'image : lue tout de suite, sans attendre qu'elle soit stable
+      if (touche && dansQuadrilatere(touche, coins)) {
+        toucheTrouvee = true;
+        if (!piste.captee) {
+          piste.touche = true;
+          piste.essais = 0;
+          bip(SON.prise);
+          capterEcran(photo, coins, ox, oy, suivi.T, false, false, piste);
+        }
+        continue;
+      }
       // Une étiquette est prise quand elle est assez grande et nette : vue 2 fois, presque immobile
       // (si on ne ralentit pas, elle est prise quand même à la 6e image). « prochain » : pause avant de la relire ;
       // une étiquette déjà lue n'est revérifiée que si aucune autre n'attend sa lecture.
       const prete = w >= LARGEUR_MIN && (piste.bouge < .12 || piste.vus >= 6)
         && performance.now() >= (piste.prochain || 0) && (!piste.ean || !file.length);
-      if (forcer || (!piste.captee && piste.vus >= 2 && prete)) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
+      if (forcer || (!piste.captee && piste.vus >= 2 && prete)) {
+        // 1re lecture d'une nouvelle étiquette : petit son « tenez »
+        if (!forcer && !piste.ean && !piste.essais) {
+          bip(SON.prise);
+          if (navigator.vibrate) navigator.vibrate(15);
+        }
+        capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
+      }
     }
+    if (touche && !toucheTrouvee) toast('Aucune étiquette repérée à cet endroit : visez-la entière, cadre noir compris', 'info');
+    // Cadres : vert = lue, orange = en lecture (ne bougez pas), gris = repérée
+    dessinerReperes(photo, reperes.map(r => r.coins),
+      reperes.map(({ piste }) => piste.ean ? '#2ee58c' : piste.captee ? '#ffb347' : '#c3cad3'));
     const petites = ecrans.length && ecrans.every(c => Math.max(...c.map(p => p[0])) - Math.min(...c.map(p => p[0])) < LARGEUR_MIN);
     $('etat').textContent = file.length ? `Lecture de ${file.length} étiquette(s)…`
       : petites ? '🔍 Rapprochez-vous : étiquettes trop petites pour lire le code'
@@ -2365,6 +2394,20 @@ async function boucle() {
     mesures.image = Math.round(performance.now() - debut);
     await new Promise(r => setTimeout(r, Math.max(50, 250 - mesures.image)));
   }
+}
+// Toucher une étiquette sur l'image de la caméra : elle est lue tout de suite (à la prochaine image, voir lire)
+$('zoneCamera').onclick = e => {
+  if (!flux || ajoutUnique || mode === 'trouver') return;
+  const calque = $('calque'), r = calque.getBoundingClientRect();
+  if (!calque.width || !r.width) return;
+  suivi.toucher = [(e.clientX - r.left) * calque.width / r.width, (e.clientY - r.top) * calque.height / r.height];
+};
+// Le point est-il dans le quadrilatère (coins dans l'ordre : haut-gauche, haut-droite, bas-droite, bas-gauche) ?
+function dansQuadrilatere([x, y], coins) {
+  return coins.every(([ax, ay], i) => {
+    const [bx, by] = coins[(i + 1) % 4];
+    return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0;
+  });
 }
 
 async function capturer() {
@@ -2432,13 +2475,15 @@ function resoudre(prise, lecture) {
   // Code illisible ou pas encore confirmé (étiquette floue, ou pas une étiquette) : elle est relue sur une image
   // suivante, tout de suite pendant 5 essais, puis toutes les 1,5 s tant qu'elle est visible (avant : elle restait
   // bloquée jusqu'à la fermeture de la caméra). Elle garde sa place dans la ligne.
-  const piste = prise.piste;
+  const piste = prise.piste, touchee = piste && piste.touche;
   if (piste) {
+    piste.touche = false;
     piste.captee = false;
     piste.prochain = performance.now() + (piste.essais < 5 ? 0 : 1500);
   }
   if (!lecture.ean) {
     retirer();
+    if (touchee) toast('Chiffres pas encore lisibles : tenez l’étiquette bien en face, nouvel essai…', 'info');
     return finir();
   }
   // Étiquette lue : revérifiée toutes les 1,5 s tant qu'elle est visible (si une autre étiquette a pris sa place
@@ -2459,7 +2504,7 @@ function resoudre(prise, lecture) {
   // Même code-barres déjà sur cette ligne : doublon, on garde la première
   if (meme) {
     retirer();
-    if (meme.session !== suivi.session) {
+    if (meme.session !== suivi.session || touchee) {
       bip(SON.inconnu);
       toast(`Déjà sur cette ligne : ${libelle(meme)}`, 'info');
     }
