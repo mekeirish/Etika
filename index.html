@@ -83,7 +83,6 @@ header button { padding: 10px 14px; min-width: 46px; font-size: 17px; }
   background: #1a222d; color: #fff;
 }
 #titre:focus { outline: none; border-color: #2ee58c; }
-#btnCsv { font-size: 13px; padding: 10px; }
 #zoneCamera { position: relative; display: none; height: 32vh; background: #000; flex: none; }
 #video { width: 100%; height: 100%; object-fit: cover; }
 #calque { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -382,7 +381,7 @@ body.demo { padding-top: calc(50px + env(safe-area-inset-top)); }
 body.demo #btnProMagasins, body.demo #btnProNouveau, body.demo #btnSimu,
 body.demo #avance, body.demo #btnReglages { display: none !important; }
 body:not(.gestion) #btnAllerEdition, body:not(.gestion) #btnCloud, body:not(.gestion) #btnReprendre,
-body:not(.gestion) #btnCsvAccueil, body:not(.gestion) #btnSimulation, body:not(.gestion) .lienRayon,
+body:not(.gestion) #btnCsvAccueil, body:not(.gestion) .lienRayon,
 body:not(.gestion) .liensGestion, body:not(.gestion) #cloudInvite, body:not(.gestion) #cloudConnecte { display: none !important; }
 body:not(.gestion) header, body:not(.gestion) .barreVue { padding-right: 60px; }
 #logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; transition: transform .25s; }
@@ -460,7 +459,7 @@ html.clair #champRecherche { border-color: #d5dce5; background: #fff; color: #17
 html.clair #suggestions { border-color: #d5dce5; background: #fff; box-shadow: 0 10px 30px rgba(20, 30, 45, .15); }
 html.clair #suggestions button:active { background: #e9edf2; }
 html.clair #suggestions small, html.clair #suggestions .vide { color: #5b6878; }
-#btnTheme, #btnSimulation { display: none !important; }
+#btnTheme { display: none !important; }
 header, .barreVue, body:not(.gestion) header, body:not(.gestion) .barreVue { padding-right: 10px; }
 #btnMenuRayon { min-width: 46px; font-size: 20px; font-weight: 800; }
 #btnReglages { display: block; margin: 8px auto 0; }
@@ -1790,19 +1789,10 @@ function completer() {
     a.tableau = a.tableau || 1;
     a.ligne = a.ligne || 1;
     delete a.photo;
-    // Anciennes lectures non corrigées : marque débarrassée des débris de lecture,
-    // unité du prix unitaire alignée sur le format (g / kg → €/kg ; ml / cl / L → €/L)
-    if (!a.corrige) {
-      a.marque = nettoyerTexte(a.marque || '');
-      if (a.unitaire && a.format) a.unitaire = a.unitaire.replace(/€\/(L|kg)$/, /g$/.test(a.format) ? '€/kg' : '€/L');
-    }
+    // (plus de remise en forme de la marque ni du prix unitaire : ils ne sont plus utilisés)
   });
 }
 
-// L'étiquette est-elle sur la ligne en cours ?
-function memePlace(a) {
-  return a.rayon === donnees.rayon && a.tableau === donnees.tableau && a.ligne === donnees.ligne;
-}
 
 // Simulation et Express sont enregistrés à part : les vraies données ne sont jamais touchées
 function sauver() {
@@ -1852,7 +1842,7 @@ const iciRecu = (() => {
 let audio = null;
 const SON = {
   etiquette: [1500], ligne: [1000, 1600], trouve: [1100, 1700],
-  inconnu: [260], doute: [700, 500], perdu: [400, 250, 400]
+  inconnu: [260], doute: [700, 500]
 };
 
 function bip(notes) {
@@ -1929,14 +1919,12 @@ function controlerPrix(a) {
 
 let flux = null, lecteur = null, occupe = false;
 
-// Position de chaque attribut sur l'écran : [gauche, haut, droite, bas, hauteur de lecture]
+// Zones lues sur l'écran de l'étiquette redressé : [gauche, haut, droite, bas] en fraction, puis hauteur de lecture.
+// Le format et le prix unitaire servent seulement à contrôler le prix (voir lireTexte).
 const ZONES = {
-  nom:      [0, 0, 1, .175, 70],
-  marque:   [0, .175, .65, .30, 50],
   format:   [0, .50, .38, .65, 50],
   unitaire: [0, .71, .45, .84, 50],
   ean:      [0, .86, .49, 1, 50],
-  code:     [.49, .86, .92, 1, 50],
   euros:    [.45, .37, .81, .86, 80],
   centimes: [.80, .63, 1, .87, 60]
 };
@@ -1950,19 +1938,12 @@ const ZONES_REPERE = {
   euros:    [.45, .30, .74, .90, 80],
   centimes: [.74, .58, 1, .90, 60]
 };
-// Caractères possibles dans le nom et la marque d'une étiquette (majuscules, chiffres, ponctuation simple)
-const TEXTE_ETIQUETTE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ0123456789 &\'./%+,()-';
 const LISTES = {
-  nom: TEXTE_ETIQUETTE,
-  marque: TEXTE_ETIQUETTE,
   unitaire: '0123456789.,€/Lkg ',
   ean: '0123456789 ',
-  code: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',
   euros: '0123456789',
   centimes: '0123456789'
 };
-// Confiance minimale de lecture (0 à 100) : en dessous, le nom ou la marque restent vides
-const SEUILS = { nom: 50, marque: 55 };
 
 // Attend de vraies images (pas noires) de la caméra, 3 s maximum
 async function imagesVisibles(v) {
@@ -2045,7 +2026,6 @@ async function basculerCamera() {
   $('revue').hidden = true;
   nouvelleSession();
   majEcranScan();
-  boucleSuivi();
   boucle();
 }
 
@@ -2079,121 +2059,6 @@ const suivi = {
   T: [0, 0], Tref: [0, 0], off: [0, 0], vitesse: [0, 0], ref: null, temps: 0,
   perdu: false, mauvais: 0, session: '', ligneDepart: 1, derniereLigne: 0, toile: null
 };
-// Petite image grise de la vidéo (160 px de large) + version 80 px pour la recherche grossière
-function imageSuivi(v) {
-  const L = 160, H = Math.round(160 * v.videoHeight / v.videoWidth);
-  const toile = suivi.toile || (suivi.toile = document.createElement('canvas'));
-  toile.width = L;
-  toile.height = H;
-  const ctx = toile.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(v, 0, 0, L, H);
-  const brut = gris(ctx.getImageData(0, 0, L, H)), fin = new Uint8Array(L * H);
-  // Léger flou 3 × 3 : la correspondance devient plus stable
-  for (let y = 1; y < H - 1; y++) {
-    for (let x = 1; x < L - 1; x++) {
-      const i = y * L + x;
-      fin[i] = (brut[i - L - 1] + brut[i - L] + brut[i - L + 1] + brut[i - 1] + brut[i]
-        + brut[i + 1] + brut[i + L - 1] + brut[i + L] + brut[i + L + 1]) / 9;
-    }
-  }
-  const l2 = L >> 1, h2 = H >> 1, gros = new Uint8Array(l2 * h2);
-  for (let y = 0; y < h2; y++) {
-    for (let x = 0; x < l2; x++) {
-      const i = 2 * y * L + 2 * x;
-      gros[y * l2 + x] = (fin[i] + fin[i + 1] + fin[i + L] + fin[i + L + 1]) >> 2;
-    }
-  }
-  let contraste = 0;
-  for (let i = 1; i < fin.length; i++) contraste += Math.abs(fin[i] - fin[i - 1]);
-  return { fin, gros, L, H, l2, h2, contraste: contraste / fin.length };
-}
-// Différence moyenne entre l'image a et l'image b décalée de (dx, dy)
-function ecartImages(a, b, L, H, dx, dy, marge) {
-  let somme = 0, n = 0;
-  for (let y = marge; y < H - marge; y += 2) {
-    const ia = y * L, ib = (y + dy) * L + dx;
-    for (let x = marge; x < L - marge; x += 2) {
-      somme += Math.abs(a[ia + x] - b[ib + x]);
-      n++;
-    }
-  }
-  return n ? somme / n : 999;
-}
-// Cherche le décalage (autour de ox, oy) qui fait le mieux coïncider les deux images
-function chercherDecalage(a, b, L, H, ox, oy, rayon, marge) {
-  let meilleur = { dx: ox, dy: oy, score: Infinity };
-  for (let dy = oy - rayon; dy <= oy + rayon; dy++) {
-    for (let dx = ox - rayon; dx <= ox + rayon; dx++) {
-      if (Math.abs(dx) > marge - 1 || Math.abs(dy) > marge - 1) continue;
-      const score = ecartImages(a, b, L, H, dx, dy, marge);
-      if (score < meilleur.score) meilleur = { dx, dy, score };
-    }
-  }
-  return meilleur;
-}
-// Compare l'image actuelle à une image de référence pour mesurer le déplacement
-function suivreImage() {
-  const v = $('video');
-  if (!v.videoWidth) return;
-  const img = imageSuivi(v), r = suivi.ref, maintenant = performance.now();
-  if (!r || r.L !== img.L || r.H !== img.H) {
-    Object.assign(suivi, { ref: img, Tref: suivi.T.slice(), off: [0, 0], temps: maintenant });
-    return;
-  }
-  const k = v.videoWidth / img.L, dt = Math.min(500, maintenant - suivi.temps);
-  // Prédiction avec la vitesse du mouvement, pour chercher au bon endroit
-  const prevu = [0, 1].map(i => suivi.off[i] + suivi.vitesse[i] * dt / k);
-  const g = chercherDecalage(r.gros, img.gros, r.l2, r.h2,
-    Math.round(prevu[0] / 2), Math.round(prevu[1] / 2), 9, 16);
-  const f = chercherDecalage(r.fin, img.fin, r.L, r.H, g.dx * 2, g.dy * 2, 2, 34);
-  // Fiable si la correspondance est bien meilleure qu'un décalage volontairement faux
-  const faux = (ecartImages(r.fin, img.fin, r.L, r.H, f.dx - 4 * Math.sign(f.dx || 1), f.dy, 34)
-    + ecartImages(r.fin, img.fin, r.L, r.H, f.dx, f.dy - 4 * Math.sign(f.dy || 1), 34)) / 2;
-  const bon = img.contraste > 1 && f.score < faux * .6;
-  if (!bon) {
-    suivi.mauvais++;
-    if (suivi.mauvais > 10 && !suivi.perdu) {
-      suivi.perdu = true;
-      bip(SON.perdu);
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    }
-    // Perdu depuis un moment mais l'image est nette (l'étagère est à nouveau visible) : le suivi repart de l'image
-    // actuelle. Les positions restent approximatives jusqu'à ce qu'une étiquette déjà scannée soit revue (recalage).
-    if (suivi.perdu && suivi.mauvais > 30 && img.contraste > 1) {
-      // Le relevé se fait de gauche à droite : on suppose que le téléphone a avancé d'un écran dans le sens du dernier
-      // mouvement, pour que les nouvelles étiquettes se rangent après celles déjà scannées
-      const sens = suivi.vitesse[0] > 0 ? 1 : -1;
-      suivi.T = [suivi.T[0] + sens * v.videoWidth, suivi.T[1]];
-      Object.assign(suivi, { ref: img, Tref: suivi.T.slice(), off: [0, 0], vitesse: [0, 0], temps: maintenant,
-        perdu: false, mauvais: 0, approx: true });
-    }
-    return;
-  }
-  // Précision sous le pixel (sommet de la parabole)
-  const affiner = (m, p) => {
-    const d = m - 2 * f.score + p;
-    return d > 0 ? Math.max(-.5, Math.min(.5, (m - p) / (2 * d))) : 0;
-  };
-  const sx = affiner(ecartImages(r.fin, img.fin, r.L, r.H, f.dx - 1, f.dy, 34),
-    ecartImages(r.fin, img.fin, r.L, r.H, f.dx + 1, f.dy, 34));
-  const sy = affiner(ecartImages(r.fin, img.fin, r.L, r.H, f.dx, f.dy - 1, 34),
-    ecartImages(r.fin, img.fin, r.L, r.H, f.dx, f.dy + 1, 34));
-  const ancien = suivi.T.slice();
-  suivi.off = [f.dx + sx, f.dy + sy];
-  suivi.T = [suivi.Tref[0] + suivi.off[0] * k, suivi.Tref[1] + suivi.off[1] * k];
-  if (dt > 0) suivi.vitesse = [0, 1].map(i => (suivi.T[i] - ancien[i]) / dt);
-  suivi.temps = maintenant;
-  suivi.mauvais = 0;
-  suivi.perdu = false;
-  // L'image s'est assez déplacée : elle devient la nouvelle référence
-  if (Math.abs(suivi.off[0]) > 12 || Math.abs(suivi.off[1]) > 12) {
-    Object.assign(suivi, { ref: img, Tref: suivi.T.slice(), off: [0, 0] });
-  }
-}
-// Suivi image par image désactivé : les étiquettes sont prises dans l'ordre où elles apparaissent (voir suivrePistes)
-function boucleSuivi() {
-  if (!flux) return;
-}
 // Relevé de gauche à droite, sans retour en arrière : chaque écran d'étiquette repéré est suivi d'une image à l'autre
 // (même écran, un peu déplacé = même « piste »). Une piste n'est prise qu'une fois ; les nouvelles pistes reçoivent
 // un numéro d'ordre croissant, de gauche à droite : c'est l'ordre des étiquettes dans la ligne.
@@ -2423,8 +2288,7 @@ async function lireZone(ecran, nom, taille, zones = ZONES) {
     tessedit_char_whitelist: zone[5] || LISTES[nom] || ''
   });
   const { data } = await lecteur.recognize(image);
-  // Lecture trop incertaine du nom ou de la marque : on préfère laisser vide qu'inventer
-  if (SEUILS[nom] && data.confidence < SEUILS[nom]) return '';
+  // (code-barres et prix : pas de seuil de confiance, ils sont confirmés par une 2e lecture)
   return data.text.trim();
 }
 
@@ -2495,10 +2359,6 @@ async function capturer() {
 }
 // file : étiquettes captées en attente de lecture ; rejets : zones à ne plus capter
 let file = [], rejets = [], fileActive = false, minuteurToast = null;
-// Deux positions sur l'étagère sont-elles la même étiquette ?
-function proche(p, monde, w, h) {
-  return Math.abs(p.x - monde[0]) < w * .6 && Math.abs(p.y - monde[1]) < h * .6;
-}
 // Étiquette repérée : point gris ajouté tout de suite à la suite de la ligne, bip, lecture du texte en arrière-plan
 function capterEcran(photo, coins, ox, oy, T, fiable, forcer, piste) {
   const xs = coins.map(c => c[0]), ys = coins.map(c => c[1]);
@@ -2598,38 +2458,6 @@ async function lireTexte(ecran) {
   }
   return { ean, prixLu: prix, prixSur: sur ? '1' : '' };
 }
-// Nettoie un nom ou une marque lus : on garde les mots faits de majuscules, chiffres et ponctuation
-// d'étiquette ; les débris sont retirés ; s'il reste moins de 2 lettres, le champ reste vide
-function nettoyerTexte(texte) {
-  const mots = texte.replace(/\|/g, 'I').split(/\s+/)
-    .filter(m => /[A-ZÀ-Ü0-9]/.test(m) && /^[A-ZÀ-Ü0-9&'.\/%+,()-]+$/.test(m));
-  const propre = mots.join(' ').replace(/^[^A-ZÀ-Ü0-9]+|[^A-ZÀ-Ü0-9%)]+$/g, '');
-  return (propre.match(/[A-ZÀ-Ü]/g) || []).length >= 2 ? propre : '';
-}
-// Ressemblance entre deux textes, de 0 (rien en commun) à 1 (identiques), par paires de lettres
-function ressemblance(x, y) {
-  const paires = s => {
-    const liste = [];
-    for (let i = 0; i < s.length - 1; i++) liste.push(s.slice(i, i + 2));
-    return liste;
-  };
-  const a = paires((x || '').toUpperCase()), b = paires((y || '').toUpperCase());
-  if (!a.length || !b.length) return 0;
-  let communes = 0;
-  a.forEach(p => {
-    const i = b.indexOf(p);
-    if (i >= 0) {
-      communes++;
-      b.splice(i, 1);
-    }
-  });
-  return 2 * communes / (a.length + paires((y || '').toUpperCase()).length);
-}
-// Nombre de chiffres différents entre deux codes-barres de 13 chiffres
-function distanceEan(x, y) {
-  if (!x || !y || x.length !== 13 || y.length !== 13) return 99;
-  return [...x].filter((c, i) => c !== y[i]).length;
-}
 // Étiquette déjà enregistrée ? Même code-barres ; ou, dans le même tableau, même prix lu
 // et un nom très proche (ou un nom proche avec un code-barres presque identique : mauvaise lecture)
 function memeEtiquette(a, lecture) {
@@ -2676,14 +2504,8 @@ function resoudre(prise, lecture) {
     const index = donnees.articles.indexOf(a);
     retirer();
     const memeCode = lecture.ean && meme.ean === lecture.ean;
-    if (memeCode && meme.session === suivi.session && meme.pos) {
-      // Même étiquette revue : on recale le suivi sur sa position connue
-      const d = [0, 1].map(i => prise.vu[i] - (i ? meme.pos.y : meme.pos.x) - prise.T[i]);
-      suivi.T = [suivi.T[0] + d[0], suivi.T[1] + d[1]];
-      suivi.Tref = [suivi.Tref[0] + d[0], suivi.Tref[1] + d[1]];
-      if (suivi.perdu || suivi.approx) Object.assign(suivi, { perdu: false, approx: false, mauvais: 0, ref: null });
-      toast(`↺ Recalé sur ${libelle(meme)}`, 'info');
-    } else if (memeCode && meme.session !== suivi.session) {
+    // Même code dans cette série de scans : doublon, retiré sans rien dire ; ailleurs : déplacement ou nouveau prix
+    if (memeCode && meme.session !== suivi.session) {
       if (meme.rayon !== a.rayon || meme.tableau !== a.tableau) {
         // Produit déplacé dans le magasin : on propose de mettre son étiquette ici
         proposerDeplacement(meme, { rayon: a.rayon, tableau: a.tableau, ligne: a.ligne, pos: a.pos, session: a.session }, index);
@@ -6383,17 +6205,6 @@ function proposerDeplacement(meme, cible, index) {
     });
   }, 'Déplacer ici', 6000);
 }
-// Après « Terminer le tableau » sans rien à vérifier : passage au tableau suivant dans 3 s
-// (la caméra se rouvre si elle était ouverte) ; « Rester » annule
-function suiteAutomatique(r, t, rouvrirCamera) {
-  let annule = false;
-  toast(`✓ Tableau ${t} terminé · passage au tableau ${t + 1}…`, 'info', () => annule = true, 'Rester', 3200);
-  setTimeout(() => {
-    if (annule || vue !== 'rayon' || donnees.rayon !== r || donnees.tableau !== t || $('revue').hidden) return;
-    changerTableau(1);
-    if (rouvrirCamera && !flux) basculerCamera();
-  }, 3000);
-}
 // Accueil (gestion) : les 6 étapes pour bien démarrer ; chaque étape mène au bon écran.
 // Le guide disparaît quand tout est fait (ou si on le masque).
 function afficherGuide() {
@@ -6445,10 +6256,6 @@ function afficherGuide() {
 }
 // Fiche client : zone visible du plan et ce qu'il montre (produit, « Vous êtes ici »)
 const modalePlan = { vue: null, options: {} };
-// 1 → « 1re » / « 1er », 2 → « 2e »…
-function ordinal(n, feminin) {
-  return n === 1 ? (feminin ? '1re' : '1er') : n + 'e';
-}
 // Zone du plan cadrée sur le rayon du produit et le point de départ (« ici » ou l'entrée), aux proportions du dessin
 function vueAutour(svg, a, ici) {
   const cases = casesRayon(a.rayon), entree = donnees.plan.entree;
