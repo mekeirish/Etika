@@ -133,7 +133,7 @@ footer button { width: 100%; font-size: 17px; }
   font-size: 13px; background: #2a1d1f; color: #ff8a80;
 }
 .btnSuppr.confirmer { background: #a83b3b; color: #fff; }
-body.scan #zoneCamera { height: 50vh; }
+body.scan #zoneCamera { height: 30vh; }
 body.scan .navTableau, body.scan .aide, body.scan #liste, body.scan #btnCapture { display: none; }
 #btnTerminer { display: none; }
 body.scan #btnTerminer { display: block; }
@@ -1834,16 +1834,15 @@ function lireEan(texte) {
   if (cleValide(chiffres)) return chiffres;
   return '';
 }
-// Lit le code-barres d'une étiquette redressée, à plusieurs tailles ; une 2e lecture doit confirmer la 1re
+// Lit les chiffres du code d'une étiquette redressée : 4 tailles en image nette, puis 2 en image lissée.
+// La 1re lecture dont la clé (13e chiffre) est juste est gardée : un chiffre mal lu rend la clé fausse.
 async function lireCodeEtiquette(ecran) {
-  const tailles = [50, 40, 60, 34];
-  let ean = '';
-  while (tailles.length && !ean) ean = lireEan(await lireZone(ecran, 'ean', tailles.shift()));
-  if (ean && tailles.length) {
-    const controle = lireEan(await lireZone(ecran, 'ean', tailles[0]));
-    if (controle && controle !== ean) ean = ''; // deux codes différents : on ne garde aucun des deux
+  const essais = [[50], [40], [60], [34], [50, true], [40, true]];
+  for (const [taille, lisse] of essais) {
+    const ean = lireEan(await lireZone(ecran, 'ean', taille, ZONES, lisse));
+    if (ean) return { ean };
   }
-  return { ean };
+  return { ean: '' };
 }
 
 
@@ -2139,20 +2138,29 @@ function trouverEcrans(photo) {
 // Redresse un écran penché en un rectangle 1200 × 645
 function redresser(photo, coins) {
   const source = photo.getContext('2d').getImageData(0, 0, photo.width, photo.height);
+  const s = source.data, W = source.width, H = source.height;
   const toile = document.createElement('canvas');
   toile.width = 1200;
   toile.height = 645;
-  const ctx = toile.getContext('2d'), sortie = ctx.createImageData(1200, 645);
+  const ctx = toile.getContext('2d'), sortie = ctx.createImageData(1200, 645), o = sortie.data;
   const [a, b, c, d] = coins;
-  for (let y = 0; y < 645; y++) {
+  // Seule la partie lue est calculée (le code en bas à gauche) : beaucoup plus rapide ; le reste reste blanc
+  const zs = Object.values(ZONES);
+  const xMax = Math.min(1200, Math.ceil(Math.max(...zs.map(z => z[2])) * 1200) + 4);
+  const yMin = Math.max(0, Math.floor(Math.min(...zs.map(z => z[1])) * 645) - 4);
+  o.fill(255);
+  for (let y = yMin; y < 645; y++) {
     const v = y / 644;
-    for (let x = 0; x < 1200; x++) {
+    for (let x = 0; x < xMax; x++) {
       const u = x / 1199;
-      const px = (a[0] * (1 - u) + b[0] * u) * (1 - v) + (d[0] * (1 - u) + c[0] * u) * v;
-      const py = (a[1] * (1 - u) + b[1] * u) * (1 - v) + (d[1] * (1 - u) + c[1] * u) * v;
-      const i = (Math.min(source.height - 1, Math.round(py)) * source.width
-        + Math.min(source.width - 1, Math.round(px))) * 4;
-      sortie.data.set(source.data.subarray(i, i + 4), (y * 1200 + x) * 4);
+      const px = Math.min(W - 1.001, Math.max(0, (a[0] * (1 - u) + b[0] * u) * (1 - v) + (d[0] * (1 - u) + c[0] * u) * v));
+      const py = Math.min(H - 1.001, Math.max(0, (a[1] * (1 - u) + b[1] * u) * (1 - v) + (d[1] * (1 - u) + c[1] * u) * v));
+      // Lissage bilinéaire : chaque point mélange les 4 pixels voisins, les chiffres agrandis restent nets
+      const x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0, i = (y0 * W + x0) * 4, j = (y * 1200 + x) * 4;
+      for (let k = 0; k < 3; k++) {
+        o[j + k] = (s[i + k] * (1 - fx) + s[i + 4 + k] * fx) * (1 - fy)
+          + (s[i + W * 4 + k] * (1 - fx) + s[i + W * 4 + 4 + k] * fx) * fy;
+      }
     }
   }
   ctx.putImageData(sortie, 0, 0);
@@ -2160,7 +2168,8 @@ function redresser(photo, coins) {
 }
 
 // Isole le texte d'une zone : noir sur blanc, recadré, à la bonne taille
-function preparerZone(ecran, [x1, y1, x2, y2, taille]) {
+// (« lisse » : la zone est d'abord agrandie en gris, puis passée en noir et blanc : utile pour les petits chiffres)
+function preparerZone(ecran, [x1, y1, x2, y2, taille], lisse) {
   const x = Math.max(10, Math.round(x1 * 1200)), y = Math.max(8, Math.round(y1 * 645));
   const l = Math.min(1190, Math.round(x2 * 1200)) - x, h = Math.min(637, Math.round(y2 * 645)) - y;
   const image = ecran.getContext('2d').getImageData(x, y, l, h);
@@ -2176,27 +2185,36 @@ function preparerZone(ecran, [x1, y1, x2, y2, taille]) {
     }
   });
   if (droite <= gauche || bas <= haut) return null;
-  const nette = document.createElement('canvas');
-  nette.width = l;
-  nette.height = h;
-  nette.getContext('2d').putImageData(image, 0, 0);
-  const k = Math.min(2, taille / (bas - haut + 1));
+  const k = lisse ? taille / (bas - haut + 1) : Math.min(2, taille / (bas - haut + 1));
   const toile = document.createElement('canvas');
   toile.width = Math.round((droite - gauche + 1) * k) + 40;
   toile.height = Math.round((bas - haut + 1) * k) + 40;
   const ctx = toile.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, toile.width, toile.height);
-  ctx.drawImage(nette, gauche, haut, droite - gauche + 1, bas - haut + 1,
-    20, 20, toile.width - 40, toile.height - 40);
+  if (lisse) {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(ecran, x + gauche, y + haut, droite - gauche + 1, bas - haut + 1,
+      20, 20, toile.width - 40, toile.height - 40);
+    const grand = ctx.getImageData(0, 0, toile.width, toile.height), g2 = gris(grand), s2 = seuilOtsu(g2);
+    g2.forEach((v, i) => grand.data.fill(v <= s2 ? 0 : 255, 4 * i, 4 * i + 3));
+    ctx.putImageData(grand, 0, 0);
+  } else {
+    const nette = document.createElement('canvas');
+    nette.width = l;
+    nette.height = h;
+    nette.getContext('2d').putImageData(image, 0, 0);
+    ctx.drawImage(nette, gauche, haut, droite - gauche + 1, bas - haut + 1,
+      20, 20, toile.width - 40, toile.height - 40);
+  }
   return toile;
 }
 
-// Lit une zone de l'étiquette redressée (« zones » : ZONES par défaut)
-async function lireZone(ecran, nom, taille, zones = ZONES) {
+// Lit une zone de l'étiquette redressée (« zones » : ZONES par défaut ; « lisse » : voir preparerZone)
+async function lireZone(ecran, nom, taille, zones = ZONES, lisse = false) {
   const zone = zones[nom].slice();
   if (taille) zone[4] = taille;
-  const image = preparerZone(ecran, zone);
+  const image = preparerZone(ecran, zone, lisse);
   if (!image) return '';
   await lecteur.setParameters({
     tessedit_pageseg_mode: '7',
