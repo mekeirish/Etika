@@ -3261,6 +3261,7 @@ function lancerScanUnique(l) {
 // Lit l'étiquette la plus au centre ; si elle est lisible et nouvelle, on choisit son emplacement
 async function scanUnique(photo, ecrans) {
   if (!ecrans.length) {
+    ajoutUnique.vu = null;
     $('etat').textContent = '📷 Visez l’étiquette à ajouter';
     return;
   }
@@ -3270,11 +3271,19 @@ async function scanUnique(photo, ecrans) {
     return Math.hypot(c[0] - photo.width / 2, c[1] - photo.height / 2);
   };
   const coins = ecrans.slice().sort((a, b) => distance(a) - distance(b))[0];
-  $('etat').textContent = 'Lecture de l’étiquette, ne bougez pas…';
+  // L'étiquette doit être vue au même endroit sur 2 images de suite : on ne lit jamais pendant un mouvement
+  const c = centre(coins), avant = ajoutUnique.vu;
+  ajoutUnique.vu = c;
+  if (!avant || Math.hypot(c[0] - avant[0], c[1] - avant[1]) > photo.width * .05) {
+    $('etat').textContent = '📷 Tenez immobile sur l’étiquette…';
+    return;
+  }
+  $('etat').textContent = 'Lecture des chiffres du code, ne bougez pas…';
   const lecture = await lireCodeEtiquette(redresser(photo, coins));
   if (!ajoutUnique) return; // annulé pendant la lecture
   if (!lecture.ean) {
-    $('etat').textContent = 'Code-barres illisible : rapprochez-vous et tenez immobile';
+    ajoutUnique.vu = null;
+    $('etat').textContent = 'Chiffres du code illisibles : rapprochez-vous et tenez immobile';
     return;
   }
   const deja = memeEtiquette({ rayon: donnees.rayon, tableau: donnees.tableau, ligne: ajoutUnique.ligne }, lecture);
