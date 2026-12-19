@@ -1834,13 +1834,17 @@ function lireEan(texte) {
   if (cleValide(chiffres)) return chiffres;
   return '';
 }
-// Lit les chiffres du code d'une étiquette redressée : 4 tailles en image nette, puis 2 en image lissée.
-// La 1re lecture dont la clé (13e chiffre) est juste est gardée : un chiffre mal lu rend la clé fausse.
-async function lireCodeEtiquette(ecran) {
-  const essais = [[50], [40], [60], [34], [50, true], [40, true]];
+// Lit les chiffres du code d'une étiquette redressée : 6 tailles en image nette, puis 2 en image lissée
+// (ordre choisi d'après les essais sur de vraies étiquettes : les tailles qui lisent le plus juste d'abord).
+// Un code n'est gardé que si 2 lectures donnent le même code avec une clé juste (une seule lecture peut se tromper).
+// « lus » : codes déjà lus sur les images précédentes de la même étiquette (la confirmation peut venir de là).
+async function lireCodeEtiquette(ecran, lus = new Set()) {
+  const essais = [[40], [34], [28], [70], [50], [80], [60, true], [50, true]];
   for (const [taille, lisse] of essais) {
     const ean = lireEan(await lireZone(ecran, 'ean', taille, ZONES, lisse));
-    if (ean) return { ean };
+    if (!ean) continue;
+    if (lus.has(ean)) return { ean };
+    lus.add(ean);
   }
   return { ean: '' };
 }
@@ -1976,6 +1980,8 @@ const suivi = {
 // Relevé de gauche à droite, sans retour en arrière : chaque écran d'étiquette repéré est suivi d'une image à l'autre
 // (même écran, un peu déplacé = même « piste »). Une piste n'est prise qu'une fois ; les nouvelles pistes reçoivent
 // un numéro d'ordre croissant, de gauche à droite : c'est l'ordre des étiquettes dans la ligne.
+// Largeur minimale d'un écran d'étiquette dans l'image (en pixels) pour que les chiffres du code soient lisibles
+const LARGEUR_MIN = 200;
 function suivrePistes(ecrans, photo) {
   const maintenant = performance.now(), glisse = suivi.glisse || [0, 0];
   const pixels = ecrans.length ? photo.getContext('2d').getImageData(0, 0, photo.width, photo.height) : null;
@@ -2001,13 +2007,17 @@ function suivrePistes(ecrans, photo) {
     if (r.piste || p.vu === maintenant) return;
     const dt = maintenant - p.vu;
     if (dt > 0) mouvements.push([(r.x - p.x) / dt, (r.y - p.y) / dt]);
-    Object.assign(p, { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, vus: (p.vus || 1) + 1 });
+    // « bouge » : déplacement depuis l'image précédente, en largeurs d'étiquette (petit = image nette)
+    Object.assign(p, {
+      x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, vus: (p.vus || 1) + 1,
+      bouge: Math.hypot(r.x - p.x, r.y - p.y) / r.w
+    });
     r.piste = p;
   });
   reperes.forEach(r => {
     if (r.piste) return;
     suivi.compteur = (suivi.compteur || 0) + 1;
-    r.piste = { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, captee: false, essais: 0, vus: 1, ordre: suivi.compteur };
+    r.piste = { x: r.x, y: r.y, vu: maintenant, empreinte: r.empreinte, captee: false, essais: 0, vus: 1, bouge: 1, ordre: suivi.compteur };
     suivi.pistes.push(r.piste);
   });
   // Glissement de l'image (pixels par ms) : médiane des pistes retrouvées
@@ -2091,8 +2101,11 @@ function trouverEcrans(photo) {
   petite.height = Math.round(640 * photo.height / photo.width);
   const ctx = petite.getContext('2d');
   ctx.drawImage(photo, 0, 0, petite.width, petite.height);
+  // Au-delà, la zone claire est trop colorée pour être un écran d'étiquette (boîte verte, carton…)
+  const COULEUR_MAX = 45;
   const L = petite.width, H = petite.height;
-  const g = gris(ctx.getImageData(0, 0, L, H));
+  const image = ctx.getImageData(0, 0, L, H), rgb = image.data;
+  const g = gris(image);
   const auto = seuilOtsu(g), k = photo.width / L;
   for (const seuil of [auto, auto + 35, auto - 25]) {
     const vu = new Uint8Array(L * H), ecrans = [];
@@ -2100,12 +2113,14 @@ function trouverEcrans(photo) {
       if (vu[depart] || g[depart] <= seuil) continue;
       const pile = [depart];
       vu[depart] = 1;
-      let n = 0, bord = false;
+      let n = 0, bord = false, couleur = 0;
       // Coins : haut-gauche, haut-droite, bas-droite, bas-gauche
       const scores = [-1e9, -1e9, -1e9, -1e9], coins = [];
       while (pile.length) {
         const i = pile.pop(), x = i % L, y = (i - x) / L;
         n++;
+        // Couleur du pixel (écart entre ses canaux) : un écran d'étiquette est gris, un emballage est coloré
+        couleur += Math.max(rgb[4 * i], rgb[4 * i + 1], rgb[4 * i + 2]) - Math.min(rgb[4 * i], rgb[4 * i + 1], rgb[4 * i + 2]);
         if (x < 1 || y < 1 || x > L - 2 || y > H - 2) bord = true;
         [-x - y, x - y, x + y, y - x].forEach((s, c) => {
           if (s > scores[c]) { scores[c] = s; coins[c] = [x, y]; }
@@ -2122,7 +2137,7 @@ function trouverEcrans(photo) {
       const large = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - d[0], c[1] - d[1])) / 2;
       const haut = (Math.hypot(d[0] - a[0], d[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1])) / 2;
       const rapport = large / haut, rempli = n / (large * haut);
-      if (rapport > 1.5 && rapport < 2.3 && rempli > .6 && rempli < 1.15) {
+      if (rapport > 1.5 && rapport < 2.3 && rempli > .6 && rempli < 1.15 && couleur / n < COULEUR_MAX) {
         ecrans.push(coins.map(([x, y]) => [x * k, y * k]));
       }
     }
@@ -2265,11 +2280,16 @@ async function lire(forcer) {
       ecrans.push([[x, y], [x + l, y], [x + l, y + h], [x, y + h]]);
     }
     // Chaque étiquette n'est prise qu'une fois, dans l'ordre où elle apparaît (« Capturer » reprend tout ce qui est visible)
-    for (const { coins, piste } of suivrePistes(ecrans, photo)) {
-      // Une étiquette est prise quand elle a été vue sur 2 images de suite (écran stable, lecture plus sûre)
-      if (forcer || (!piste.captee && piste.vus >= 2)) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
+    for (const { coins, piste, w } of suivrePistes(ecrans, photo)) {
+      // Une étiquette est prise quand elle est assez grande et nette : vue 2 fois, presque immobile
+      // (si on ne ralentit pas, elle est prise quand même à la 6e image)
+      const prete = w >= LARGEUR_MIN && (piste.bouge < .12 || piste.vus >= 6);
+      if (forcer || (!piste.captee && piste.vus >= 2 && prete)) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
     }
-    $('etat').textContent = file.length ? `Lecture de ${file.length} étiquette(s)…` : 'Balayez les étiquettes de gauche à droite';
+    const petites = ecrans.length && ecrans.every(c => Math.max(...c.map(p => p[0])) - Math.min(...c.map(p => p[0])) < LARGEUR_MIN);
+    $('etat').textContent = file.length ? `Lecture de ${file.length} étiquette(s)…`
+      : petites ? '🔍 Rapprochez-vous : étiquettes trop petites pour lire le code'
+        : 'Balayez les étiquettes de gauche à droite';
   } finally {
     occupe = false;
   }
@@ -2325,8 +2345,8 @@ async function traiterFile() {
   fileActive = true;
   try {
     while (file.length) {
-      const prise = file[0];
-      resoudre(prise, await lireCodeEtiquette(prise.image));
+      const prise = file[0], piste = prise.piste;
+      resoudre(prise, await lireCodeEtiquette(prise.image, piste ? piste.lus = piste.lus || new Set() : undefined));
       file.shift();
     }
   } finally {
@@ -2345,11 +2365,11 @@ function resoudre(prise, lecture) {
   if (!donnees.articles.includes(a)) donnees.articles.push(a); // supprimée ou annulée entre-temps
   const retirer = () => donnees.articles = donnees.articles.filter(x => x !== a);
 
-  // Code-barres illisible (étiquette floue, ou pas une étiquette) : si elle est encore visible, elle est relue
-  // à l'image suivante (3 essais au plus) et garde sa place dans la ligne
+  // Code illisible ou pas encore confirmé (étiquette floue, ou pas une étiquette) : si elle est encore visible,
+  // elle est relue sur une image suivante (5 essais au plus) et garde sa place dans la ligne
   if (!lecture.ean) {
     retirer();
-    if (prise.piste && prise.piste.essais < 3) prise.piste.captee = false;
+    if (prise.piste && prise.piste.essais < 5) prise.piste.captee = false;
     return finir();
   }
 
@@ -3280,6 +3300,7 @@ function lancerScanUnique(l) {
 async function scanUnique(photo, ecrans) {
   if (!ecrans.length) {
     ajoutUnique.vu = null;
+    ajoutUnique.lus = null;
     $('etat').textContent = '📷 Visez l’étiquette à ajouter';
     return;
   }
@@ -3289,6 +3310,12 @@ async function scanUnique(photo, ecrans) {
     return Math.hypot(c[0] - photo.width / 2, c[1] - photo.height / 2);
   };
   const coins = ecrans.slice().sort((a, b) => distance(a) - distance(b))[0];
+  // Étiquette trop petite dans l'image : chiffres illisibles, on attend qu'elle soit plus proche
+  if (Math.max(...coins.map(p => p[0])) - Math.min(...coins.map(p => p[0])) < LARGEUR_MIN) {
+    ajoutUnique.vu = null;
+    $('etat').textContent = '🔍 Rapprochez-vous : étiquette trop petite pour lire le code';
+    return;
+  }
   // L'étiquette doit être vue au même endroit sur 2 images de suite : on ne lit jamais pendant un mouvement
   const c = centre(coins), avant = ajoutUnique.vu;
   ajoutUnique.vu = c;
@@ -3297,7 +3324,7 @@ async function scanUnique(photo, ecrans) {
     return;
   }
   $('etat').textContent = 'Lecture des chiffres du code, ne bougez pas…';
-  const lecture = await lireCodeEtiquette(redresser(photo, coins));
+  const lecture = await lireCodeEtiquette(redresser(photo, coins), ajoutUnique.lus = ajoutUnique.lus || new Set());
   if (!ajoutUnique) return; // annulé pendant la lecture
   if (!lecture.ean) {
     ajoutUnique.vu = null;
