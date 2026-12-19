@@ -38,7 +38,6 @@ html.clair .btnSuppr { background: #fbe3e3; color: #b3261e; }
 html.clair .btnSuppr.confirmer, html.clair #supprEspace.confirmer { background: #c94444; color: #fff; }
 html.clair .zoneDanger button { border-color: rgba(179, 38, 30, .4); color: #b3261e; }
 html.clair .zoneDanger button.confirmer { background: #c94444; color: #fff; }
-html.clair .aVerifier { background: #fff3e0; color: #8a4b00; }
 html.clair .lienRayon, html.clair #toast button { background: rgba(0, 0, 0, .07); }
 html.clair #toast { background: #e3f7ec; color: #17202b; }
 html.clair #toast.doute { background: #fff3e0; }
@@ -98,12 +97,9 @@ header button { padding: 10px 14px; min-width: 46px; font-size: 17px; }
 .tete img { width: 86px; border-radius: 6px; }
 .tete div { flex: 1; min-width: 0; }
 .tete small { display: block; color: #93a1b3; }
-.prix { font-size: 19px; white-space: nowrap; }
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 8px; font-size: 13px; }
 dt { display: inline; color: #93a1b3; }
 dd { display: inline; }
-.ok-prix { color: #2ee58c; }
-.averif { color: #ffb347; }
 .vide { padding: 30px; text-align: center; color: #93a1b3; }
 footer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
 footer button { width: 100%; font-size: 17px; }
@@ -170,10 +166,6 @@ body.unique #btnLigneSuivante { display: none !important; }
 #revue h2 { font-size: 18px; }
 #revue p { margin: 4px 0 10px; color: #c4cfdb; font-size: 14px; }
 #revue .actions { padding: 6px 0 0; }
-.aVerifier {
-  display: block; width: 100%; margin-bottom: 6px; padding: 10px 12px; text-align: left;
-  font-size: 14px; background: #3a2a14; color: #ffd8a0;
-}
 #accueil, #ecranPlan, #barreTrouver, #ecranMagasin { display: none; }
 body[data-vue="accueil"] #accueil, body[data-vue="plan"] #ecranPlan { display: flex; }
 body[data-vue="trouver"] #barreTrouver { display: flex; }
@@ -497,14 +489,6 @@ html.clair .ligneReglage input { border-color: #d5dce5; background: #f4f6f9; col
 html.clair .poignee { background: #c4cdd8; }
 #etatEnLigne { display: block; margin: 4px auto 0; padding: 4px 10px; color: #2ee58c; font-size: 13px; }
 #etatEnLigne.nonPublie { color: #ffb347; }
-#btnAVerifier {
-  display: block; width: 100%; margin-bottom: 10px; padding: 11px; border: 1px solid #ffb347; border-radius: 12px;
-  background: #4a3414; color: #ffd8a1; font-weight: 700;
-}
-#btnAVerifier[hidden] { display: none; }
-#listeAVerifier { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; background: rgba(5, 8, 12, .6); }
-#listeAVerifier[hidden] { display: none; }
-#listeAVerifier h3 { margin: 12px 4px 6px; color: #93a1b3; font-size: 13px; }
 #conflit { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5, 8, 12, .8); }
 #conflit[hidden] { display: none; }
 #conflit .actions { flex-direction: column; }
@@ -522,7 +506,6 @@ html.clair .poignee { background: #c4cdd8; }
   #impressionQr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8mm; }
   #impressionQr img { width: 100%; break-inside: avoid; border: 1px dashed #bbb; }
 }
-html.clair #btnAVerifier { background: #fff3e0; color: #8a5300; }
 html.clair #etatEnLigne { color: #0f8a57; }
 html.clair #etatEnLigne.nonPublie { color: #b26a00; }
 html.clair #pleinEcranPlan { background: #dfe5ec; }
@@ -608,10 +591,6 @@ html.clair .etapeGuide.faite, html.clair .teteGuide span { color: #5b6878; }
 }
 .mcEtiquette small { display: block; margin-top: 2px; color: #5b5b55; font-size: 12px; }
 .mcEtiquette small:empty { display: none; }
-.mcPrix { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 2px; }
-.mcPrix span { font-size: 32px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; }
-.mcPrix span.sansPrix { font-size: 15px; font-weight: 700; color: #5b5b55; }
-.mcPrix small { color: #5b5b55; font-size: 12px; }
 /* Même produit à plusieurs endroits */
 #mcAutres { flex: none; display: flex; gap: 6px; overflow-x: auto; color: #93a1b3; font-size: 12px; align-items: center; scrollbar-width: none; }
 #mcAutres:empty { display: none; }
@@ -677,8 +656,6 @@ html.clair .mcPoint { fill: #b8c2ce; }
 html.clair .mcCible { stroke: #17202b; }
 html.clair .finChemin { fill: #0f8a57; stroke: #fff; }
 #ecranMagasin .barreVue b { flex: 1; }
-#magAVerifier { padding: 8px 10px; border: 1px solid #ffb347; background: #4a3414; color: #ffd8a1; font-size: 13px; }
-#magAVerifier[hidden] { display: none; }
 #magListe { padding: 8px 12px; font-size: 14px; }
 .teteOutil { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .teteOutil > div { flex: 1; min-width: 0; }
@@ -699,7 +676,6 @@ html.clair .finChemin { fill: #0f8a57; stroke: #fff; }
 html.clair .champOutil { border-color: #d5dce5; background: #fff; color: #17202b; }
 html.clair .teteOutil small, html.clair .titreOutil { color: #5b6878; }
 html.clair .plusOutil { border-color: #d5dce5; }
-html.clair #magAVerifier { background: #fff3e0; color: #8a5300; }
 html.clair .pucePlacer { color: #8a5300; }
 .tuilesIcones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tuilesIcones.trois { grid-template-columns: repeat(3, 1fr); }
@@ -1296,7 +1272,6 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
       <button id="btnOrganiser" aria-label="Choisir des rayons pour les ranger dans un autre espace">☑ Organiser</button>
       <button id="supprEspace" aria-label="Supprimer cet espace vide">🗑</button>
     </div>
-    <button id="btnAVerifier" hidden></button>
     <div id="barreSelection" hidden>
       <span id="texteSelection">0 rayon choisi</span>
       <button id="btnToutChoisir">Tout</button>
@@ -1317,7 +1292,6 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
   <div class="barreVue">
     <button id="magasinRetour" aria-label="Accueil">←</button>
     <b>Plan du magasin</b>
-    <button id="magAVerifier" hidden></button>
     <button id="magListe" aria-label="Liste des rayons et des espaces">☰ Liste</button>
   </div>
   <svg id="grilleMagasin"></svg>
@@ -1385,7 +1359,6 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
 </div>
   <img id="fPhoto" alt="Étiquette">
   <label>Code-barres<input id="fEan" inputmode="numeric"></label>
-  <label>Prix (€)<input id="fPrix" inputmode="decimal"></label>
 <p id="fErreur"></p>
   <div class="actions">
     <button id="fSupprimer" class="danger">Supprimer</button>
@@ -1541,14 +1514,6 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
     <button id="menuFermer" class="lien">Fermer</button>
   </div>
 </div>
-<div id="listeAVerifier" hidden>
-  <div class="feuille">
-    <div class="poignee"></div>
-    <h2 id="titreAVerifier">⚠ À vérifier</h2>
-    <div id="contenuAVerifier"></div>
-    <button id="aVerifierFermer" class="lien">Fermer</button>
-  </div>
-</div>
 <div id="conflit" hidden>
   <div class="carteAcces">
     <h2>⚠ Deux téléphones</h2>
@@ -1578,7 +1543,6 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
     <div class="mcEtiquette">
       <b id="mcNom"></b>
       <small id="mcDetail"></small>
-      <div class="mcPrix"><span id="mcPrix"></span><small id="mcUnitaire"></small></div>
     </div>
     <div id="mcAutres"></div>
     <p id="mcMessage" hidden></p>
@@ -1736,8 +1700,8 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-// Une étiquette = son code-barres et son prix (nom, marque, format… ne sont plus lus ni affichés)
-const CHAMPS = ['prix', 'ean'];
+// Une étiquette = son code-barres, à sa place (rayon, tableau, ligne, ordre) : c'est tout ce qu'il faut pour localiser un produit
+const CHAMPS = ['ean'];
 // Comment une étiquette est désignée à l'écran : par son code-barres
 function libelle(a) {
   return a && a.ean ? 'Code ' + a.ean : 'Étiquette sans code';
@@ -1788,8 +1752,9 @@ function completer() {
   donnees.articles.forEach(a => {
     a.tableau = a.tableau || 1;
     a.ligne = a.ligne || 1;
-    delete a.photo;
-    // (plus de remise en forme de la marque ni du prix unitaire : ils ne sont plus utilisés)
+    // Codes-barres seulement : les anciens champs (nom, prix, format…) sont effacés, le plan est plus léger
+    ['photo', 'nom', 'marque', 'format', 'prix', 'prixLu', 'prixSur', 'unitaire', 'code', 'sur', 'averifier',
+      'votes', 'lectures', 'corrige'].forEach(c => delete a[c]);
   });
 }
 
@@ -1841,8 +1806,7 @@ const iciRecu = (() => {
 
 let audio = null;
 const SON = {
-  etiquette: [1500], ligne: [1000, 1600], trouve: [1100, 1700],
-  inconnu: [260], doute: [700, 500]
+  etiquette: [1500], ligne: [1000, 1600], trouve: [1100, 1700], inconnu: [260]
 };
 
 function bip(notes) {
@@ -1876,73 +1840,30 @@ function lireEan(texte) {
   if (cleValide(chiffres)) return chiffres;
   return '';
 }
-
-function lireFormat(texte) {
-  // « 1L » est souvent lu « il » ou « IL »
-  const t = texte.trim().replace(/^[il|I{}!\][] ?[Ll]$/, '1 L');
-  const m = t.match(/(\d+ ?[xX] ?)?(\d+(?:[.,]\d+)?) ?(ml|cl|kg|g|L|P)\b/i);
-  if (!m) return '';
-  return (m[1] ? m[1].replace(/ /g, '') : '') + m[2] + ' ' + (/^[lp]$/i.test(m[3]) ? m[3].toUpperCase() : m[3].toLowerCase());
+// Lit le code-barres d'une étiquette redressée, à plusieurs tailles ; une 2e lecture doit confirmer la 1re
+async function lireCodeEtiquette(ecran) {
+  const tailles = [50, 40, 60, 34];
+  let ean = '';
+  while (tailles.length && !ean) ean = lireEan(await lireZone(ecran, 'ean', tailles.shift()));
+  if (ean && tailles.length) {
+    const controle = lireEan(await lireZone(ecran, 'ean', tailles[0]));
+    if (controle && controle !== ean) ean = ''; // deux codes différents : on ne garde aucun des deux
+  }
+  return { ean };
 }
 
-function lireUnitaire(texte) {
-  // Le point est parfois perdu (« 261 €L ») : les 2 derniers chiffres sont les centimes
-  const m = texte.match(/(\d{1,3}) ?[.,]? ?(\d{2})(?!\d)/);
-  if (!m) return '';
-  return `${m[1]}.${m[2]} €/${/P/.test(texte) ? 'P' : /kg|k9/i.test(texte) ? 'kg' : 'L'}`;
-}
 
-// Quantité du format dans l'unité du prix unitaire (litres, kilos ou pièces)
-function quantiteFormat(format) {
-  const f = (format || '').match(/^(?:(\d+)x)?([\d.,]+) (ml|cl|L|kg|g|P)$/);
-  if (!f) return 0;
-  const diviseurs = { ml: 1000, cl: 100, L: 1, kg: 1, g: 1000, P: 1 };
-  return (f[1] || 1) * parseFloat(f[2].replace(',', '.')) / diviseurs[f[3]];
-}
-function prixCalcule(format, unitaire) {
-  const quantite = quantiteFormat(format);
-  if (!quantite || !unitaire) return '';
-  return (parseFloat(unitaire) * quantite).toFixed(2);
-}
-// Écart permis entre le prix lu et le calcul : le prix unitaire est arrondi au centime, l'erreur grandit avec la quantité
-function toleranceCalcul(format) {
-  return .02 + .005 * quantiteFormat(format);
-}
 
-// Le prix lu en gros chiffres est comparé au calcul format × prix unitaire
-function controlerPrix(a) {
-  // Prix sûr : lu deux fois à l'identique et contrôlé à la lecture (voir lireTexte) ; en simulation, pas de prix
-  const lu = a.prixLu || '';
-  a.sur = demo ? true : !!lu && a.prixSur === '1';
-  a.prix = lu;
-}
+
 
 let flux = null, lecteur = null, occupe = false;
 
-// Zones lues sur l'écran de l'étiquette redressé : [gauche, haut, droite, bas] en fraction, puis hauteur de lecture.
-// Le format et le prix unitaire servent seulement à contrôler le prix (voir lireTexte).
+// Zone lue sur l'écran de l'étiquette redressé : [gauche, haut, droite, bas] en fraction, puis hauteur de lecture
 const ZONES = {
-  format:   [0, .50, .38, .65, 50],
-  unitaire: [0, .71, .45, .84, 50],
-  ean:      [0, .86, .49, 1, 50],
-  euros:    [.45, .37, .81, .86, 80],
-  centimes: [.80, .63, 1, .87, 60]
-};
-// Étiquettes à logo (« Marque Repère », « Bio Village »…) : le logo remplace la marque, le prix unitaire (à gauche)
-// et le format (à côté) sont sur une même ligne sous le nom, les centimes commencent plus à gauche.
-// Seules les zones différentes sont listées ; les autres (nom, code-barres, repère) restent celles de ZONES.
-// Sixième valeur : caractères possibles (le P des produits vendus à la pièce : « 0.38 €/P », « 6P »).
-const ZONES_REPERE = {
-  unitaire: [0, .19, .33, .36, 50, '0123456789.,€/LkgP '],
-  format:   [.33, .19, .60, .36, 50, '0123456789.,xXmlcLkgP '],
-  euros:    [.45, .30, .74, .90, 80],
-  centimes: [.74, .58, 1, .90, 60]
+  ean: [0, .86, .49, 1, 50]
 };
 const LISTES = {
-  unitaire: '0123456789.,€/Lkg ',
-  ean: '0123456789 ',
-  euros: '0123456789',
-  centimes: '0123456789'
+  ean: '0123456789 '
 };
 
 // Attend de vraies images (pas noires) de la caméra, 3 s maximum
@@ -2277,7 +2198,7 @@ function preparerZone(ecran, [x1, y1, x2, y2, taille]) {
   return toile;
 }
 
-// « zones » : ZONES par défaut, ou ZONES_REPERE pour l'étiquette Marque Repère
+// Lit une zone de l'étiquette redressée (« zones » : ZONES par défaut)
 async function lireZone(ecran, nom, taille, zones = ZONES) {
   const zone = zones[nom].slice();
   if (taille) zone[4] = taille;
@@ -2288,7 +2209,6 @@ async function lireZone(ecran, nom, taille, zones = ZONES) {
     tessedit_char_whitelist: zone[5] || LISTES[nom] || ''
   });
   const { data } = await lecteur.recognize(image);
-  // (code-barres et prix : pas de seuil de confiance, ils sont confirmés par une 2e lecture)
   return data.text.trim();
 }
 
@@ -2381,88 +2301,11 @@ function capterEcran(photo, coins, ox, oy, T, fiable, forcer, piste) {
   afficher();
   traiterFile();
 }
-// Lit une étiquette redressée : seulement le code-barres et le prix (confirmé par une 2e lecture).
-// Le format et le prix unitaire sont lus en interne, uniquement pour contrôler le prix (jamais gardés ni affichés).
-async function lireTexte(ecran) {
-  // Code-barres : lu à plusieurs tailles ; une 2e lecture doit confirmer la 1re
-  const tailles = [50, 40, 60, 34];
-  let ean = '';
-  while (tailles.length && !ean) ean = lireEan(await lireZone(ecran, 'ean', tailles.shift()));
-  if (ean && tailles.length) {
-    const controle = lireEan(await lireZone(ecran, 'ean', tailles[0]));
-    if (controle && controle !== ean) ean = ''; // deux codes différents : on ne garde aucun des deux
-  }
-  // Simulation : seulement le code-barres (le but est de localiser le produit)
-  if (demo) return { ean, prixLu: '', prixSur: '' };
-  // Prix en gros chiffres (euros + centimes), lu avec les positions d'un modèle d'étiquette ; « k » change la taille
-  const lirePrix = async (zones, k = 1) => {
-    const euros = (await lireZone(ecran, 'euros', Math.round(zones.euros[4] * k), zones)).replace(/\D/g, '');
-    const centimes = (await lireZone(ecran, 'centimes', Math.round(zones.centimes[4] * k), zones)).replace(/\D/g, '');
-    return euros && euros.length <= 3 && centimes.length === 2 ? `${Number(euros)}.${centimes}` : '';
-  };
-  // Prix candidats : modèle classique et modèle à logo (« Marque Repère », « Bio Village »…).
-  // Un prix est « confirmé » quand une 2e lecture, à une autre taille, donne exactement le même.
-  const candidats = [];
-  for (const zones of [ZONES, ZONES_REPERE]) {
-    const prix = await lirePrix(zones);
-    if (!prix) continue;
-    candidats.push({ zones, prix, confirme: await lirePrix(zones, 1.25) === prix });
-    if (candidats[candidats.length - 1].confirme && zones === ZONES) break; // classique confirmé : inutile d'essayer l'autre
-  }
-  // Contrôle interne : format et prix unitaire lus une fois par modèle candidat ; s'ils recoupent un prix
-  // (prix ≈ format × prix unitaire), ce prix est sûr et désigne le bon modèle d'étiquette
-  candidats.forEach(c => c.recoupe = false);
-  for (const c of candidats) {
-    c.format = lireFormat(await lireZone(ecran, 'format', 0, c.zones));
-    c.unitaire = lireUnitaire(await lireZone(ecran, 'unitaire', 0, c.zones));
-    const calcul = prixCalcule(c.format, c.unitaire);
-    c.recoupe = !!calcul && Math.abs(c.prix - calcul) <= toleranceCalcul(c.format);
-  }
-  // Choix : le prix qui recoupe, sinon le prix confirmé (si les deux modèles ne se contredisent pas), sinon le 1er lu
-  const confirmes = candidats.filter(c => c.confirme);
-  const choisi = candidats.find(c => c.recoupe)
-    || (confirmes.length && confirmes.every(c => c.prix === confirmes[0].prix) ? confirmes[0] : null)
-    || candidats[0] || { zones: ZONES, prix: '', format: '', unitaire: '' };
-  const zones = choisi.zones;
-  let unitaire = choisi.unitaire || '';
-  // L'unité du prix unitaire suit le format : g / kg → €/kg ; ml / cl / L → €/L ; pièces → €/P
-  if (unitaire && choisi.format) unitaire = unitaire.replace(/€\/(L|kg|P)$/, /P$/.test(choisi.format) ? '€/P' : /g$/.test(choisi.format) ? '€/kg' : '€/L');
-  let prix = choisi.prix, format = choisi.format || '';
-  const calcul = () => prixCalcule(format, unitaire);
-  const coherent = p => !!calcul() && Math.abs(p - calcul()) <= toleranceCalcul(format);
-  // Prix sûr : il recoupe le calcul format × prix unitaire, ou il est confirmé sans contradiction
-  // (si format et prix unitaire sont lus mais donnent un autre prix, il y a un doute : on vérifie ci-dessous)
-  let sur = !!choisi.recoupe
-    || (choisi.confirme && confirmes.every(c => c.prix === choisi.prix) && !calcul());
-  const euros = prix.split('.')[0];
-  if (!sur && calcul() && euros) {
-    // Reflet ou chiffre pâle : centimes relus un peu décalés ou à une autre taille
-    const [x1, y1, x2, y2, h] = zones.centimes;
-    for (const [dx, taille] of [[.02, h], [.02, 40], [0, 80], [.04, h]]) {
-      const c = (await lireZone(ecran, 'centimes', taille, { centimes: [x1 + dx, y1, x2, y2 - .02, h] })).replace(/\D/g, '');
-      if (c.length === 2 && coherent(`${euros}.${c}`)) {
-        prix = `${euros}.${c}`;
-        sur = true;
-        break;
-      }
-    }
-    // Format mal lu (« 466 g » pour « 406 g ») : relu à d'autres tailles tant que le calcul ne recoupe pas le prix
-    for (const k of [.8, 1.25, 1.5]) {
-      if (sur) break;
-      const f = lireFormat(await lireZone(ecran, 'format', Math.round(zones.format[4] * k), zones));
-      if (f && Math.abs(prix - prixCalcule(f, unitaire)) <= toleranceCalcul(f)) {
-        format = f;
-        sur = true;
-      }
-    }
-  }
-  return { ean, prixLu: prix, prixSur: sur ? '1' : '' };
-}
-// Étiquette déjà enregistrée ? Même code-barres ; ou, dans le même tableau, même prix lu
-// et un nom très proche (ou un nom proche avec un code-barres presque identique : mauvaise lecture)
+// Étiquette déjà enregistrée sur cette ligne ?
 function memeEtiquette(a, lecture) {
-  // Même étiquette = même code-barres
-  return donnees.articles.find(x => x !== a && !x.enLecture && !!lecture.ean && x.ean === lecture.ean);
+  // Doublon = même code-barres sur la même ligne ; sur une autre ligne (ou ailleurs), l'étiquette est gardée
+  return donnees.articles.find(x => x !== a && !x.enLecture && !!lecture.ean && x.ean === lecture.ean
+    && x.rayon === a.rayon && x.tableau === a.tableau && x.ligne === a.ligne);
 }
 // Lit les étiquettes captées une par une, pendant que l'utilisateur continue de scanner
 async function traiterFile() {
@@ -2471,7 +2314,7 @@ async function traiterFile() {
   try {
     while (file.length) {
       const prise = file[0];
-      resoudre(prise, await lireTexte(prise.image));
+      resoudre(prise, await lireCodeEtiquette(prise.image));
       file.shift();
     }
   } finally {
@@ -2500,33 +2343,21 @@ function resoudre(prise, lecture) {
 
   // Doublon (même code-barres, ou même étiquette mal relue) : on garde la première
   const meme = memeEtiquette(a, lecture);
+  // Même code-barres déjà sur cette ligne : doublon, on garde la première
   if (meme) {
-    const index = donnees.articles.indexOf(a);
     retirer();
-    const memeCode = lecture.ean && meme.ean === lecture.ean;
-    // Même code dans cette série de scans : doublon, retiré sans rien dire ; ailleurs : déplacement ou nouveau prix
-    if (memeCode && meme.session !== suivi.session) {
-      if (meme.rayon !== a.rayon || meme.tableau !== a.tableau) {
-        // Produit déplacé dans le magasin : on propose de mettre son étiquette ici
-        proposerDeplacement(meme, { rayon: a.rayon, tableau: a.tableau, ligne: a.ligne, pos: a.pos, session: a.session }, index);
-      } else if (!majPrixEtiquette(meme, lecture)) {
-        bip(SON.inconnu);
-        toast(`Déjà enregistrée : ${nomRayon(meme.rayon)} · T${meme.tableau} · L${meme.ligne}`, 'info');
-      }
+    if (meme.session !== suivi.session) {
+      bip(SON.inconnu);
+      toast(`Déjà sur cette ligne : ${libelle(meme)}`, 'info');
     }
     return finir();
   }
 
-  voter(a, lecture);
+  a.ean = lecture.ean;
   delete a.enLecture;
-  a.averifier = !a.ean || !a.sur;
-  if (a.averifier) bip(SON.doute);
-  else {
-    bip(SON.etiquette);
-    if (navigator.vibrate) navigator.vibrate(60);
-  } // capté sans suivi : pas de bip à la capture
-  toast(a.averifier ? `⚠ Prix à vérifier : ${libelle(a)}` : `✓ ${libelle(a)}${a.prix ? ' · ' + a.prix + ' €' : ''}`,
-    a.averifier ? 'doute' : '', a);
+  bip(SON.etiquette);
+  if (navigator.vibrate) navigator.vibrate(60); // capté sans suivi : pas de bip à la capture
+  toast(`✓ ${libelle(a)} · L${a.ligne}`, '', a);
   finir();
 }
 // Range les étiquettes de la session : chacune garde la ligne choisie au moment du scan
@@ -2586,11 +2417,10 @@ async function terminer() {
   // Passage au tableau suivant : seulement au clic sur « Tableau suivant ▶ » (choix manuel, plus sûr)
   // (l'ancien passage automatique après 3 s est retiré)
 }
-// Récapitulatif du tableau : nombre d'étiquettes, lignes, et liste de celles à vérifier
+// Récapitulatif du tableau : nombre d'étiquettes et de lignes
 function afficherRevue() {
   const r = donnees.rayon, t = donnees.tableau, revue = $('revue');
   const tous = donnees.articles.filter(a => a.rayon === r && a.tableau === t);
-  const doutes = tous.filter(a => a.averifier && !a.enLecture);
   const el = (balise, texte, classe, parent) => {
     const e = document.createElement(balise);
     e.textContent = texte;
@@ -2601,13 +2431,7 @@ function afficherRevue() {
   revue.textContent = '';
   el('h2', `Tableau ${t} terminé`);
   el('p', tous.some(a => a.enLecture) ? 'Lecture des dernières étiquettes…'
-    : `${tous.length} étiquettes · ${nbLignes(r, t)} lignes · `
-      + (doutes.length ? `${doutes.length} à vérifier (touchez pour corriger)` : 'tout est bon ✓'));
-  doutes.forEach(a => {
-    const place = etiquettesDe(r, t, a.ligne).indexOf(a) + 1;
-    const bouton = el('button', `L${a.ligne} · point ${place} — ${libelle(a)} · ${a.prix ? a.prix + ' €' : 'prix ?'}`, 'aVerifier');
-    bouton.onclick = () => ouvrirFiche(a);
-  });
+    : `${pluriel(tous.length, 'étiquette')} · ${pluriel(nbLignes(r, t), 'ligne')} ✓`);
   const actions = el('div', '', 'actions');
   el('button', 'Continuer ce tableau', '', actions).onclick = () => {
     revue.hidden = true;
@@ -2629,18 +2453,6 @@ function majEcranScan() {
 const LIBELLES = {};
 
 
-// Sur plusieurs lectures, chaque attribut garde la valeur la plus fréquente
-function voter(article, lecture) {
-  article.votes = article.votes || {};
-  article.lectures = (article.lectures || 0) + 1;
-  Object.entries(lecture).forEach(([c, valeur]) => {
-    if (!valeur) return;
-    const v = article.votes[c] = article.votes[c] || {};
-    v[valeur] = (v[valeur] || 0) + 1;
-    article[c] = Object.keys(v).reduce((a, b) => v[b] > v[a] ? b : a);
-  });
-  controlerPrix(article);
-}
 
 
 function afficher() {
@@ -2680,8 +2492,7 @@ function afficher() {
     const titre = creer('b');
     titre.append(creer('span', `${i + 1}. `, 'num'), libelle(a));
     noms.append(titre);
-    const prix = creer('b', a.prix ? `${a.prix} € ${a.sur ? '✓' : '?'}` : 'Prix ?',
-      'prix ' + (a.sur ? 'ok-prix' : 'averif'));
+    const prix = creer('span');
     tete.append(noms, prix);
     Object.entries(LIBELLES).forEach(([c, libelle]) => {
       const bloc = creer('div');
@@ -2730,12 +2541,10 @@ function ouvrirFiche(article) {
   $('fiche').hidden = false;
 }
 
-// Enregistrer la fiche : code-barres (obligatoire) et prix, vérifiés et remis en forme
+// Enregistrer la fiche : le code-barres (obligatoire), vérifié
 $('fValider').onclick = () => {
   const valeur = c => champ(c).value.trim();
   const erreurs = [];
-  const prix = valeur('prix').replace(',', '.').replace(/\s*€$/, '');
-  if (prix && !/^\d{1,4}(\.\d{1,2})?$/.test(prix)) erreurs.push('Prix : un nombre, par exemple 2,49');
   const ean = valeur('ean').replace(/\s/g, '');
   if (!ean) erreurs.push('Le code-barres est obligatoire');
   else if (!cleValide(ean)) erreurs.push('Code-barres : 13 chiffres avec une clé valide');
@@ -2743,13 +2552,7 @@ $('fValider').onclick = () => {
     $('fErreur').textContent = erreurs.join(' · ');
     return;
   }
-  Object.assign(enCours, {
-    ean,
-    prix: prix ? Number(prix).toFixed(2) : '',
-    prixLu: prix ? Number(prix).toFixed(2) : ''
-  });
-  enCours.corrige = enCours.sur = true;
-  enCours.averifier = false;
+  enCours.ean = ean;
   delete enCours.nouveau;
   $('fiche').hidden = true;
   sauver();
@@ -2880,7 +2683,7 @@ function afficherResultat() {
   info.className = 'trouve';
   ligne('big', `📍 ${nomEspace(espaceDe(a.rayon))} · ${nomRayon(a.rayon)}`);
   ligne('b', `Tableau ${a.tableau} · Ligne ${a.ligne} · point ${surLigne.indexOf(a) + 1} sur ${surLigne.length} en partant de la gauche`);
-  ligne('small', `${a.prix ? a.prix + ' € · ' : ''}code ${code}`);
+  ligne('small', `code ${code}`);
   // Aller modifier ce rayon directement, sur la bonne ligne
   const modifier = ligne('button', '✏️ Ouvrir ce rayon');
   modifier.className = 'lienRayon';
@@ -3093,7 +2896,7 @@ function dessinerTableau(svg, r, t, cible) {
       }
       const rond = svgEl(groupe, 'circle', {
         cx, cy: milieu, r: estCible ? rayonPoint + 2 : rayonPoint,
-        fill: estCible ? '#ffd166' : a.enLecture ? '#5d6b7c' : a.sur ? '#2ee58c' : '#ffb347',
+        fill: estCible ? '#ffd166' : a.enLecture ? '#5d6b7c' : a.ean ? '#2ee58c' : '#ffb347',
         stroke: '#0b0f14', 'stroke-width': 1.5
       });
       if (rayonPoint >= 8) {
@@ -3181,7 +2984,6 @@ function allerA(nouvelle) {
   if (vue === 'accueil') afficherAccueil();
   if (vue === 'plan') {
     afficherPlan();
-    majAVerifier();
   }
   if (vue === 'magasin') {
     editeur.vue = null;
@@ -3282,7 +3084,6 @@ function afficherPlan() {
   grille.textContent = '';
   e.rayons.forEach(r => {
     const etiquettes = donnees.articles.filter(a => a.rayon === r);
-    const doutes = etiquettes.filter(a => a.averifier).length;
     const tuile = document.createElement('button');
     tuile.className = 'tuile' + (organiser.choix.has(r) ? ' choisie' : '');
     const nom = document.createElement('b');
@@ -3291,12 +3092,6 @@ function afficherPlan() {
     info.textContent = `${pluriel(etiquettes.length, 'étiquette')} · ${pluriel(nbTableaux(r), 'tableau')}`
       .replace('tableaus', 'tableaux');
     tuile.append(nom, info);
-    if (doutes) {
-      const alerte = document.createElement('small');
-      alerte.className = 'alerte';
-      alerte.textContent = `⚠ ${doutes} à vérifier`;
-      tuile.append(alerte);
-    }
     tuile.onclick = () => {
       if (organiser.appuiLong.r === r && Date.now() - organiser.appuiLong.t < 1000) return; // clic qui suit l'appui long
       if (!organiser.actif) return ouvrirRayon(r);
@@ -3495,38 +3290,22 @@ async function scanUnique(photo, ecrans) {
   };
   const coins = ecrans.slice().sort((a, b) => distance(a) - distance(b))[0];
   $('etat').textContent = 'Lecture de l’étiquette, ne bougez pas…';
-  const lecture = await lireTexte(redresser(photo, coins));
+  const lecture = await lireCodeEtiquette(redresser(photo, coins));
   if (!ajoutUnique) return; // annulé pendant la lecture
   if (!lecture.ean) {
     $('etat').textContent = 'Code-barres illisible : rapprochez-vous et tenez immobile';
     return;
   }
-  const deja = memeEtiquette({ rayon: donnees.rayon, tableau: donnees.tableau }, lecture);
+  const deja = memeEtiquette({ rayon: donnees.rayon, tableau: donnees.tableau, ligne: ajoutUnique.ligne }, lecture);
   if (deja) {
-    // Même code-barres mais nouveau prix : l'étiquette existante est mise à jour
-    if (lecture.ean && deja.ean === lecture.ean && majPrixEtiquette(deja, lecture)) {
-      sauver();
-      afficher();
-      return;
-    }
-    if (lecture.ean && deja.ean === lecture.ean && (deja.rayon !== donnees.rayon || deja.tableau !== donnees.tableau)) {
-      // Étiquette enregistrée ailleurs : on propose de la déplacer au bout de la ligne choisie
-      const l = ajoutUnique.ligne, derniere = etiquettesDe(donnees.rayon, donnees.tableau, l).pop();
-      const index = derniere ? donnees.articles.indexOf(derniere) + 1 : donnees.articles.length;
-      proposerDeplacement(deja, { rayon: donnees.rayon, tableau: donnees.tableau, ligne: l, pos: null, session: '' }, index);
-      return;
-    }
     bip(SON.inconnu);
-    toast(`Déjà enregistrée : ${nomRayon(deja.rayon)} · T${deja.tableau} · L${deja.ligne}`, 'info');
+    toast(`Déjà sur cette ligne : ${libelle(deja)}`, 'info');
     return;
   }
   const ligne = ajoutUnique.ligne;
   bip(SON.etiquette);
   fermerCamera();
-  const a = { id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau, ligne };
-  CHAMPS.forEach(c => a[c] = '');
-  voter(a, lecture);
-  a.averifier = !a.ean || !a.sur;
+  const a = { id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau, ligne, ean: lecture.ean };
   ouvrirPlacement(a, ligne, false);
 }
 // Choix de l'emplacement d'une nouvelle étiquette (ligne + position) avant de l'ajouter
@@ -3545,7 +3324,7 @@ function afficherPlacement() {
     return e;
   };
   $('plTitre').textContent = a.ean ? `Où placer « ${libelle(a)} » ?` : 'Où placer la nouvelle étiquette ?';
-  $('plInfo').textContent = `${nomRayon(r)} · Tableau ${t}${a.prix ? ' · ' + a.prix + ' €' : ''}`;
+  $('plInfo').textContent = `${nomRayon(r)} · Tableau ${t}`;
   // Choix de la ligne
   $('plLignes').textContent = '';
   for (let l = 1; l <= nbLignes(r, t); l++) {
@@ -3561,7 +3340,7 @@ function afficherPlacement() {
   const fente = i => creer('button', '＋ Placer ici', 'fente', places).onclick = () => placer(i);
   autres.forEach((x, i) => {
     fente(i);
-    creer('div', `${i + 1}. ${libelle(x)}${x.prix ? ' · ' + x.prix + ' €' : ''}`, 'pastille', places);
+    creer('div', `${i + 1}. ${libelle(x)}`, 'pastille', places);
   });
   fente(autres.length);
   creer('p', 'Droite du tableau ➡', 'repere', places);
@@ -3576,7 +3355,7 @@ function placer(index) {
   donnees.articles.push(a);
   deplacerEtiquette(a, index, ligne);
   if (ficheApres) ouvrirFiche(a);
-  else toast(`✓ ${libelle(a)} ajoutée`, a.averifier ? 'doute' : '', a);
+  else toast(`✓ ${libelle(a)} ajoutée`, '', a);
 }
 // Schéma du magasin : taille d'un carreau dans le dessin (1 carreau = 1 tableau ≈ 1 m)
 const CASE = 20;
@@ -3871,7 +3650,6 @@ function afficherMagasin() {
     editeur.vue = { x: (zone.x + zone.l / 2) * CASE - l / 2, y: (zone.y + zone.h / 2) * CASE - h / 2, l, h };
   }
   redessinerEditeur();
-  majAVerifier();
 }
 // Barre d'actions du plan, selon ce qui est touché :
 // rien → ＋ Rayon, Entrée, Taille, rayons à placer ; dessin → nom, espace, côté des étiquettes, Valider ;
@@ -5332,7 +5110,7 @@ async function commencerMaj() {
   donnees.tableau = t;
   donnees.ligne = 1;
   if (espaceDe(r)) donnees.espace = espaceDe(r).id;
-  majMode = { rayon: r, tableau: t, consultation, gestionAvant: gestion, doutesVus: false };
+  majMode = { rayon: r, tableau: t, consultation, gestionAvant: gestion };
   gestion = true;
   document.body.classList.add('gestion', 'majgerant');
   $('majGerant').hidden = true;
@@ -5354,12 +5132,6 @@ async function envoyerMaj() {
     const liste = donnees.articles.filter(a => a.rayon === rayon && a.tableau === tableau && !a.enLecture && !a.nouveau);
     if (!liste.length) {
       toast('Scannez au moins une étiquette de ce tableau avant d’envoyer', 'info');
-      return;
-    }
-    const doutes = liste.filter(a => a.averifier).length;
-    if (doutes && !majMode.doutesVus) {
-      majMode.doutesVus = true;
-      toast(`⚠ ${pluriel(doutes, 'étiquette')} à vérifier : corrigez-les, ou touchez « Envoyer » encore pour envoyer quand même`, 'info', null, null, 6000);
       return;
     }
     const corps = JSON.stringify({
@@ -5401,7 +5173,6 @@ function afficherResultatMaj(etat) {
   } else {
     const morceaux = [`${pluriel(r.apres, 'étiquette')} (avant : ${r.avant})`];
     if (r.nouveaux) morceaux.push(`${r.nouveaux} nouvelle${r.nouveaux > 1 ? 's' : ''}`);
-    if (r.prix) morceaux.push(`${r.prix} prix modifié${r.prix > 1 ? 's' : ''}`);
     if (r.disparus) morceaux.push(`${r.disparus} retirée${r.disparus > 1 ? 's' : ''}`);
     $('majResultatTexte').textContent = morceaux.join(' · ');
   }
@@ -5476,26 +5247,12 @@ async function afficherMajPro() {
     const e = d.espaces.find(x => x.rayons.includes(r));
     return (d.noms && d.noms[r]) || `Rayon ${e ? e.rayons.indexOf(r) + 1 : r}`;
   };
-  const nombre = v => parseFloat(String(v).replace(',', '.'));
   const carte = (titre, resume, classe) => {
     const item = document.createElement('div'), t = document.createElement('b'), resumeTexte = document.createElement('span');
     item.className = 'majItem ' + classe;
     t.textContent = titre;
-    resumeTexte.textContent = `${resume.avant} → ${resume.apres} étiquettes · ${resume.nouveaux} nouvelle(s) · ${resume.prix} prix modifié(s) · ${resume.disparus} retirée(s)`;
+    resumeTexte.textContent = `${resume.avant} → ${resume.apres} étiquettes · ${resume.nouveaux} nouvelle(s) · ${resume.disparus} retirée(s)`;
     item.append(t, resumeTexte);
-    (resume.exemples || []).forEach(x => {
-      const ligne = document.createElement('span'), a = nombre(x.de), b = nombre(x.a);
-      const fort = a > 0 && b > 0 && (b / a >= 1.5 || b / a <= 0.5); // prix qui bondit ou chute : à regarder de près
-      ligne.className = 'majPrix' + (fort ? ' fort' : '');
-      ligne.textContent = `${fort ? '⚠ ' : ''}${x.ean ? 'Code ' + x.ean : x.nom || 'Produit'} : ${x.de} → ${x.a}`;
-      item.append(ligne);
-    });
-    if (resume.prix > (resume.exemples || []).length) {
-      const reste = document.createElement('span');
-      reste.className = 'majPrix';
-      reste.textContent = `… et ${resume.prix - resume.exemples.length} autre(s) prix modifié(s)`;
-      item.append(reste);
-    }
     return item;
   };
   liste.textContent = '';
@@ -5850,37 +5607,6 @@ function couperService(code) {
   $('serviceCoupeNom').textContent = magasin ? `Le plan de « ${magasin} »` : 'Le plan de ce magasin';
   $('serviceCoupe').hidden = false;
 }
-// Étiquette déjà connue, relue : si son prix a changé, on la met à jour (avec « Annuler »).
-// Prix confirmé par le calcul format × prix unitaire : mis à jour ; sinon : marquée « à vérifier ».
-// Renvoie true si un changement de prix a été trouvé.
-function majPrixEtiquette(meme, lecture) {
-  const essai = { prixLu: lecture.prixLu, prixSur: lecture.prixSur };
-  controlerPrix(essai);
-  if (!essai.prix || Number(essai.prix) === Number(meme.prix)) return false;
-  const nouveau = Number(essai.prix).toFixed(2);
-  const ancien = { prix: meme.prix, prixLu: meme.prixLu, sur: meme.sur, averifier: meme.averifier };
-  const annuler = () => {
-    Object.assign(meme, ancien);
-    sauver();
-    afficher();
-  };
-  if (meme.votes) {
-    delete meme.votes.prixLu; // les anciennes lectures du prix sont périmées
-    delete meme.votes.prixSur;
-    delete meme.votes.unitaire;
-  }
-  if (essai.sur) {
-    Object.assign(meme, { prix: nouveau, prixLu: essai.prixLu, sur: true });
-    meme.averifier = !meme.ean;
-    bip(SON.etiquette);
-    toast(`💶 ${libelle(meme)} : ${ancien.prix || '?'} € → ${nouveau} €`, 'info', annuler);
-  } else {
-    meme.averifier = true;
-    bip(SON.doute);
-    toast(`⚠ ${libelle(meme)} : prix lu ${nouveau} € (avant ${ancien.prix || '?'} €), à vérifier`, 'doute', annuler);
-  }
-  return true;
-}
 // Texte sans accents ni ponctuation, en minuscules (pour la recherche)
 function normaliser(texte) {
   return (texte || '').normalize('NFD').replace(/[^A-Za-z0-9]+/g, ' ').toLowerCase();
@@ -5917,7 +5643,7 @@ function chercherParNom() {
     const li = document.createElement('li'), bouton = document.createElement('button');
     const nom = document.createElement('b'), detail = document.createElement('small'), place = document.createElement('small');
     nom.textContent = libelle(a);
-    detail.textContent = a.prix ? a.prix + ' €' : '';
+    detail.textContent = `Tableau ${a.tableau} · ligne ${a.ligne}`;
     place.textContent = `📍 ${nomEspace(espaceDe(a.rayon))} · ${nomRayon(a.rayon)}`;
     bouton.append(nom, detail, place);
     bouton.onclick = () => montrerArticle(a);
@@ -5943,7 +5669,7 @@ function montrerArticle(a) {
 function gererRetour() {
   const fenetres = [['majPro', 'majProFermer'], ['prixFiche', 'prixFermer'], ['aboMagasin', 'aboFermer'], ['magasins', 'magasinsFermer'], ['expressFin', 'expressFinFermer'], ['modaleClient', 'mcFermer'], ['acces', 'accesAnnuler'], ['panneauQr', 'qrFermer'], ['majGerant', 'majFermer'], ['reglages', 'reglFermer'],
     ['menuRayon', 'menuFermer'], ['conflit', 'conflitPlusTard'], ['pleinEcranPlan', 'pleinFermer'],
-    ['listeAVerifier', 'aVerifierFermer'], ['fiche', 'fFermer'],
+    ['fiche', 'fFermer'],
     ['placement', 'plAnnuler'], ['choixAjout', 'caAnnuler'], ['cloud', 'cloudFermer']];
   const ouverte = fenetres.find(([id]) => !$(id).hidden);
   if (ouverte) {
@@ -6043,49 +5769,6 @@ async function resoudreConflit(prendre) {
   }
   majIndicateur();
 }
-// Édition : bouton « ⚠ N étiquettes à vérifier » pour tout le magasin (liste et plan)
-function majAVerifier() {
-  const n = donnees.articles.filter(a => a.averifier && !a.enLecture && espaceDe(a.rayon)).length;
-  $('btnAVerifier').hidden = !n;
-  $('btnAVerifier').textContent = `⚠ ${pluriel(n, 'étiquette')} à vérifier dans le magasin`;
-  $('magAVerifier').hidden = !n;
-  $('magAVerifier').textContent = `⚠ ${n}`;
-}
-// Liste de toutes les étiquettes douteuses, rangées par rayon ; toucher = ouvrir sa fiche au bon endroit
-function ouvrirAVerifier() {
-  const zone = $('contenuAVerifier'), doutes = donnees.articles.filter(a => a.averifier && !a.enLecture && espaceDe(a.rayon));
-  zone.textContent = '';
-  $('titreAVerifier').textContent = `⚠ À vérifier (${doutes.length})`;
-  donnees.espaces.forEach(e => e.rayons.forEach(r => {
-    const duRayon = doutes.filter(a => a.rayon === r)
-      .sort((x, y) => x.tableau - y.tableau || x.ligne - y.ligne);
-    if (!duRayon.length) return;
-    const titre = document.createElement('h3');
-    titre.textContent = `${nomEspace(e)} · ${nomRayon(r)}`;
-    zone.append(titre);
-    duRayon.forEach(a => {
-      const place = etiquettesDe(a.rayon, a.tableau, a.ligne).indexOf(a) + 1;
-      const raison = !a.ean ? 'code-barres illisible' : !a.prix ? 'prix illisible' : 'prix à confirmer';
-      const bouton = document.createElement('button'), texte = document.createElement('div');
-      const nom = document.createElement('b'), detail = document.createElement('small');
-      bouton.className = 'ligneReglage';
-      nom.textContent = libelle(a);
-      detail.textContent = `T${a.tableau} · L${a.ligne} · point ${place} — ${raison}${a.prix ? ' · ' + a.prix + ' €' : ''}`;
-      texte.append(nom, detail);
-      bouton.append(texte);
-      bouton.onclick = () => {
-        $('listeAVerifier').hidden = true;
-        ouvrirRayon(a.rayon);
-        donnees.tableau = a.tableau;
-        donnees.ligne = a.ligne;
-        afficher();
-        ouvrirFiche(a);
-      };
-      zone.append(bouton);
-    });
-  }));
-  $('listeAVerifier').hidden = false;
-}
 // Une affichette QR par rayon (avec « Vous êtes ici »), puis l'impression du téléphone (ou PDF)
 async function imprimerTousQr() {
   if (simulation) return toast('🧪 QR indisponible en simulation (pas de cloud)', 'info');
@@ -6178,32 +5861,6 @@ function brancherGrandPlan() {
   };
   svg.onpointerup = fin;
   svg.onpointercancel = fin;
-}
-// L'étiquette scannée est déjà enregistrée ailleurs : « Déplacer ici » pendant 6 s (puis « Annuler »).
-// cible : nouvel emplacement ; index : rang où la placer dans la liste (ordre de la ligne)
-function proposerDeplacement(meme, cible, index) {
-  const ancien = `${nomRayon(meme.rayon)} · T${meme.tableau} · L${meme.ligne}`;
-  bip(SON.doute);
-  toast(`↪ ${libelle(meme)} est déjà en ${ancien}`, 'doute', () => {
-    const avant = {
-      rayon: meme.rayon, tableau: meme.tableau, ligne: meme.ligne, pos: meme.pos, session: meme.session,
-      index: donnees.articles.indexOf(meme)
-    };
-    donnees.articles.splice(avant.index, 1);
-    Object.assign(meme, cible);
-    donnees.articles.splice(Math.min(index - (avant.index < index ? 1 : 0), donnees.articles.length), 0, meme);
-    ranger();
-    sauver();
-    afficher();
-    toast(`✓ Déplacée ici (avant : ${ancien})`, 'info', () => {
-      donnees.articles.splice(donnees.articles.indexOf(meme), 1);
-      const { index: rang, ...champs } = avant;
-      Object.assign(meme, champs);
-      donnees.articles.splice(Math.min(rang, donnees.articles.length), 0, meme);
-      sauver();
-      afficher();
-    });
-  }, 'Déplacer ici', 6000);
 }
 // Accueil (gestion) : les 6 étapes pour bien démarrer ; chaque étape mène au bon écran.
 // Le guide disparaît quand tout est fait (ou si on le masque).
@@ -6335,8 +5992,6 @@ function ouvrirModaleClient() {
     texte('b', '😕 Produit introuvable', titre);
     $('mcNom').textContent = code && code !== '—' ? `Code ${code}` : 'Code illisible';
     $('mcDetail').textContent = '';
-    $('mcPrix').textContent = '';
-    $('mcUnitaire').textContent = '';
     $('mcMessage').textContent = 'Ce produit n’est pas encore dans le plan du magasin. Un vendeur pourra vous aider.';
     return;
   }
@@ -6347,12 +6002,9 @@ function ouvrirModaleClient() {
   const titre = texte('div', '', lieu);
   texte('small', nomEspace(espaceDe(a.rayon)), titre);
   texte('b', nomRayon(a.rayon), titre);
-  // L'étiquette, comme en rayon : le prix en grand, le code-barres pour vérifier que c'est le bon produit
+  // L'étiquette : le code-barres, pour vérifier que c'est le bon produit
   $('mcNom').textContent = 'Votre produit';
   $('mcDetail').textContent = a.ean ? 'Code-barres ' + a.ean : '';
-  $('mcPrix').textContent = a.prix ? `${Number(a.prix).toFixed(2).replace('.', ',')} €` : 'Prix affiché en rayon';
-  $('mcPrix').className = a.prix ? '' : 'sansPrix';
-  $('mcUnitaire').textContent = '';
   // Même produit à plusieurs endroits : on passe de l'un à l'autre
   if (trouves.length > 1) {
     texte('span', 'Aussi en :', autres);
@@ -6440,7 +6092,7 @@ function brancherZoomModale() {
 function ajouterEtiquetteManuelle(l) {
   const a = {
     id: Date.now() + Math.random(), rayon: donnees.rayon, tableau: donnees.tableau, ligne: l,
-    nouveau: true, averifier: true
+    nouveau: true
   };
   CHAMPS.forEach(c => a[c] = '');
   ouvrirPlacement(a, l, true);
@@ -6454,8 +6106,9 @@ function dateCourte(ms) {
 // Le code gestionnaire (chiffré) voyage avec : les téléphones qui importent restent en consultation.
 async function paquetCloud() {
   const { espaces, noms, lignes, tableaux, plan, acces, magasin } = donnees;
+  // Publié : seulement ce qui sert à localiser (place et code-barres)
   const articles = donnees.articles.filter(a => !a.enLecture && !a.nouveau)
-    .map(({ votes, pos, session, ...a }) => a);
+    .map(({ id, rayon, tableau, ligne, ean }) => ({ id, rayon, tableau, ligne, ean }));
   const texte = JSON.stringify({ v: 1, magasin, espaces, noms, lignes, tableaux, plan, acces, articles });
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
   const empreinte = [...new Uint8Array(hash)].slice(0, 12).map(o => o.toString(16).padStart(2, '0')).join('');
@@ -6861,11 +6514,6 @@ $('nomMagasin').onkeydown = e => {
   if (e.key === 'Enter') $('nomMagasin').blur();
 };
 $('etatEnLigne').onclick = () => publierAuto(true);
-$('btnAVerifier').onclick = ouvrirAVerifier;
-$('aVerifierFermer').onclick = () => $('listeAVerifier').hidden = true;
-$('listeAVerifier').addEventListener('click', e => {
-  if (e.target.id === 'listeAVerifier') $('listeAVerifier').hidden = true;
-});
 $('conflitPrendre').onclick = () => resoudreConflit(true);
 $('conflitPublier').onclick = () => resoudreConflit(false);
 $('conflitPlusTard').onclick = () => $('conflit').hidden = true;
@@ -6912,7 +6560,6 @@ $('magListe').onclick = () => {
   editeur.dessin = null;
   allerA('plan');
 };
-$('magAVerifier').onclick = ouvrirAVerifier;
 // Consultation : la fiche fermée, un bouton « ↩ Revoir » permet de la rouvrir
 $('mcFermer').onclick = () => {
   $('modaleClient').hidden = true;
@@ -7169,23 +6816,14 @@ function exporterCsv() {
     return `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
   };
   const position = a => etiquettesDe(a.rayon, a.tableau, a.ligne).indexOf(a) + 1;
-  const nombre = texte => {
-    const n = parseFloat(String(texte || '').replace(',', '.'));
-    return isFinite(n) ? n : '';
-  };
-  const lignes = [[
-    'Espace', 'Rayon', 'Tableau', 'Ligne', 'Position', 'Code-barres', 'Prix (EUR)', 'Statut'
-  ]];
+  const lignes = [['Espace', 'Rayon', 'Tableau', 'Ligne', 'Position', 'Code-barres']];
   donnees.espaces.forEach(e => e.rayons.forEach(r => {
     for (let t = 1; t <= nbTableaux(r); t++) {
       const derniere = Math.max(nbLignes(r, t), ...donnees.articles
         .filter(a => a.rayon === r && a.tableau === t).map(a => a.ligne));
       for (let l = 1; l <= derniere; l++) {
         etiquettesDe(r, t, l).filter(a => !a.enLecture && !a.nouveau).forEach(a => {
-          lignes.push([
-            nomEspace(e), nomRayon(r), t, l, position(a), a.ean, nombre(a.prix),
-            a.averifier || !a.sur ? 'À vérifier' : 'Vérifié'
-          ]);
+          lignes.push([nomEspace(e), nomRayon(r), t, l, position(a), a.ean]);
         });
       }
     }
