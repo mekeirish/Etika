@@ -365,6 +365,22 @@ body.simulation { padding-top: calc(50px + env(safe-area-inset-top)); }
 .essaiAide { color: #93a1b3; font-size: 13px; text-align: center; }
 .essaiQr { display: flex; flex-direction: column; gap: 6px; }
 .essaiQr button { text-align: left; }
+/* Simulation : bandeau turquoise en haut ; panneau des 3 actions ; l'accueil n'offre plus que « Trouver » */
+body.demo { padding-top: calc(50px + env(safe-area-inset-top)); }
+#demoBarre {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: #2ec4b6; color: #04201d; font-weight: 700;
+}
+#demoBarre[hidden], #demoPanneau[hidden] { display: none; }
+#demoTexte { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#demoBarre button { padding: 8px 10px; border-radius: 10px; background: #04201d; color: #9ff3ea; font-size: 13px; }
+#demoPanneau {
+  position: fixed; inset: 0; z-index: 7; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .55);
+}
+#demoPanneau .carteChoix { max-height: 85vh; overflow-y: auto; }
+#demoQr { border: 2px solid #2ec4b6; font-weight: 700; }
+body.demo #btnProMagasins, body.demo #btnProNouveau, body.demo #btnSimu,
+body.demo #avance, body.demo #btnReglages { display: none !important; }
 body:not(.gestion) #btnAllerEdition, body:not(.gestion) #btnCloud, body:not(.gestion) #btnReprendre,
 body:not(.gestion) #btnCsvAccueil, body:not(.gestion) #btnSimulation, body:not(.gestion) .lienRayon,
 body:not(.gestion) .liensGestion, body:not(.gestion) #cloudInvite, body:not(.gestion) #cloudConnecte { display: none !important; }
@@ -1212,6 +1228,11 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
   <button id="essaiAutreQr">Autre QR</button>
   <button id="essaiQuitter">↩ Relevé</button>
 </div>
+<div id="demoBarre" hidden>
+  <span id="demoTexte">🧪 Simulation</span>
+  <button id="demoValider" hidden>✓ Valider</button>
+  <button id="demoQuitter">↩ Quitter</button>
+</div>
 <div id="expressBarre">
   <button id="expressQuitter" aria-label="Quitter Express">✕</button>
   <div class="expressTexte">
@@ -1248,6 +1269,9 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
   </button>
   <button id="btnProNouveau" class="grosBouton gestionSeule">
     <span>＋</span><b>Nouveau magasin</b><small>Dessinez le plan, imprimez le QR code</small>
+  </button>
+  <button id="btnSimu" class="grosBouton gestionSeule">
+    <span>🧪</span><b>Simulation</b><small>Remplir un rayon par les codes-barres, trouver, partager</small>
   </button>
   <button id="btnAllerTrouver" class="grosBouton principal">
     <span>🔎</span><b>Trouver un article</b><small>Scannez ou cherchez un produit : son emplacement s'affiche</small>
@@ -1457,9 +1481,6 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
       <span id="iconeTheme">☀️</span><div><b id="texteTheme">Thème sombre</b><small id="aideTheme"></small></div>
     </button>
     <!-- Simulation visible aussi en consultation, pour voir l’outil comme un client (à supprimer plus tard) -->
-    <button id="reglSimulation" class="ligneReglage gestionSeule">
-      <span>📱</span><div><b>Essai client</b><small id="etatSimulation">Voir le magasin comme un client qui a scanné le QR</small></div>
-    </button>
     <button id="btnChangerCode" class="ligneReglage gestionSeule">
       <span>🔑</span><div><b>Changer le code gestionnaire</b></div>
     </button>
@@ -1688,6 +1709,19 @@ html.clair .mcEtiquette { box-shadow: inset 0 0 0 1px #d6d6cf, 0 8px 22px rgba(2
     <button id="essaiAnnuler" class="lien">Annuler</button>
   </div>
 </div>
+<div id="demoPanneau" hidden>
+  <div class="carteChoix">
+    <b>🧪 Simulation</b>
+    <small id="demoEtat" class="essaiAide"></small>
+    <div class="essaiQr">
+      <button id="demoTrouver" class="principal">🔎 Trouver un produit</button>
+      <button id="demoQr" hidden>▦ QR code</button>
+      <button id="demoRemplir">✍️ Remplir</button>
+      <button id="demoVider" class="danger">🗑 Vider</button>
+    </div>
+    <button id="demoFermer" class="lien">Fermer</button>
+  </div>
+</div>
 <div id="placement" hidden>
   <div class="ficheTete">
     <b id="plTitre" class="cloudTitre">Où placer l'étiquette ?</b>
@@ -1774,13 +1808,17 @@ function memePlace(a) {
 function sauver() {
   if (!base) return;
   base.transaction('etat', 'readwrite').objectStore('etat').put(donnees,
-    express ? 'express:' + expressId : majMode ? 'majgerant' : simulation ? 'simulation' : 'donnees');
+    express ? 'express:' + expressId : majMode ? 'majgerant' : demo ? 'demo' : simulation ? 'simulation' : 'donnees');
   if (express) majFicheMagasin();
 }
 // Essai client : le téléphone montre le magasin comme un client qui a scanné un QR code (sans l'imprimer).
 // Il travaille sur une copie (clé « simulation ») ; les vraies données et l'Express ne sont jamais touchés.
 // Rien n'est mémorisé : si l'application est fermée pendant l'essai, elle se rouvre sur le relevé.
 let simulation = false, essaiRetour = null;
+// Simulation : un magasin d'essai enregistré à part (clé « demo »), rempli seulement par les codes-barres.
+// demo = '' hors simulation, 'remplir' (relevé), 'trouver' (vue client) ou 'qr' (publication).
+// Rien n'est mémorisé : si l'application se ferme pendant la simulation, elle se rouvre sur les vraies données.
+let demo = '', demoRetour = null;
 // Mise à jour du magasin par le gérant : le tableau en cours de relevé (sur une copie du plan), sinon null
 let majMode = null, majOccupe = false;
 // Mode Express : des plans rapides pour des magasins clients, chacun enregistré à part (clé « express:<numéro> »).
@@ -1883,9 +1921,9 @@ function toleranceCalcul(format) {
 
 // Le prix lu en gros chiffres est comparé au calcul format × prix unitaire
 function controlerPrix(a) {
-  // Prix sûr : lu deux fois à l'identique et contrôlé à la lecture (voir lireTexte)
+  // Prix sûr : lu deux fois à l'identique et contrôlé à la lecture (voir lireTexte) ; en simulation, pas de prix
   const lu = a.prixLu || '';
-  a.sur = !!lu && a.prixSur === '1';
+  a.sur = demo ? true : !!lu && a.prixSur === '1';
   a.prix = lu;
 }
 
@@ -2494,6 +2532,8 @@ async function lireTexte(ecran) {
     const controle = lireEan(await lireZone(ecran, 'ean', tailles[0]));
     if (controle && controle !== ean) ean = ''; // deux codes différents : on ne garde aucun des deux
   }
+  // Simulation : seulement le code-barres (le but est de localiser le produit)
+  if (demo) return { ean, prixLu: '', prixSur: '' };
   // Prix en gros chiffres (euros + centimes), lu avec les positions d'un modèle d'étiquette ; « k » change la taille
   const lirePrix = async (zones, k = 1) => {
     const euros = (await lireZone(ecran, 'euros', Math.round(zones.euros[4] * k), zones)).replace(/\D/g, '');
@@ -4651,6 +4691,156 @@ async function quitterEssai() {
 $('essaiAnnuler').onclick = () => $('essaiChoix').hidden = true;
 $('essaiAutreQr').onclick = ouvrirEssaiChoix;
 $('essaiQuitter').onclick = quitterEssai;
+// Magasin de simulation vide (un seul espace, rien sur le plan)
+function donneesDemo() {
+  const d = donneesExpress();
+  d.magasin = 'Simulation';
+  delete d.expressEtape;
+  return d;
+}
+async function lireDemo() {
+  return (await lireCle('demo')) || donneesDemo();
+}
+// Panneau « Simulation » de l'accueil : Trouver un produit, QR code (après validation), Remplir, Vider
+async function ouvrirDemo() {
+  const d = await lireDemo();
+  const n = d.articles.filter(a => !a.enLecture).length;
+  const rayons = d.espaces.flatMap(e => e.rayons).filter(r => d.plan && d.plan.rayons[r]);
+  const tableaux = rayons.reduce((s, r) => s + (d.tableaux[r] || 1), 0);
+  $('demoEtat').textContent = n
+    ? `${pluriel(rayons.length, 'rayon')} · ${tableaux} tableau${tableaux > 1 ? 'x' : ''} · ${pluriel(n, 'étiquette')}`
+      + (d.valide ? ' · validé ✓' : ' · pas encore validé')
+    : 'Vide : touchez « Remplir » pour créer le rayon et scanner ses étiquettes';
+  $('demoQr').hidden = !d.valide;
+  $('demoPanneau').hidden = false;
+}
+// Entre dans la simulation : « remplir » (plan + relevé, codes-barres seulement) ou « trouver » (vue client)
+async function entrerDemo(mode) {
+  if (flux) fermerCamera();
+  $('demoPanneau').hidden = true;
+  if (!demo) {
+    sauver(); // les données ouvertes sont bien enregistrées avant de passer à la simulation
+    demoRetour = { express, expressId };
+    express = false;
+  }
+  demo = mode;
+  donnees = await lireDemo();
+  completer();
+  if (mode === 'trouver' && !donnees.articles.some(a => !a.enLecture)) {
+    demo = 'remplir';
+    toast('Simulation vide : remplissez d’abord un rayon', 'info');
+    return entrerDemo('remplir');
+  }
+  gestion = mode === 'remplir'; // pour l'écran seulement : rien n'est mémorisé
+  document.body.classList.remove('express');
+  document.body.classList.toggle('gestion', gestion);
+  document.body.classList.add('demo');
+  $('demoBarre').hidden = false;
+  $('demoValider').hidden = mode !== 'remplir';
+  $('demoTexte').textContent = mode === 'remplir' ? '🧪 Simulation · remplissage' : '🧪 Simulation · trouver un produit';
+  remettreEditeur();
+  if (mode === 'trouver') {
+    allerA('trouver');
+    toast('🔎 Scannez un produit : son emplacement s’affiche', 'info');
+    return;
+  }
+  const rayons = rayonsExpress();
+  if (rayons.length) {
+    ouvrirRayon(rayons.includes(donnees.rayon) ? donnees.rayon : rayons[0]);
+    toast('📷 Scannez les codes-barres, tableau par tableau, puis « ✓ Valider » en haut', 'info', null, null, 5000);
+  } else {
+    allerA('magasin');
+    toast('✍️ Dessinez le rayon sur la grille (glissez le doigt : 1 case = 1 tableau), puis « Relever les étiquettes »',
+      'info', null, null, 7000);
+  }
+}
+// « ✓ Valider » : fin du remplissage ; retour à l'accueil, le QR code devient disponible
+async function validerDemo() {
+  await expressFinirLectures(); // caméra fermée, lectures terminées : aucune étiquette perdue
+  if (!donnees.articles.some(a => !a.enLecture)) {
+    toast('Scannez au moins une étiquette avant de valider', 'info');
+    return;
+  }
+  donnees.valide = true;
+  sauver();
+  await quitterDemo(true);
+  toast('✓ Remplissage validé : le QR code est prêt', 'info');
+}
+// Sortie de la simulation : retour aux données ouvertes avant (vraies données ou magasin Express), intactes
+async function quitterDemo(rouvrirPanneau) {
+  if (!demo) return;
+  if (demo === 'remplir') await expressFinirLectures();
+  else if (flux) fermerCamera();
+  sauver();
+  const retour = demoRetour || { express: false, expressId: 0 };
+  demo = '';
+  demoRetour = null;
+  express = retour.express;
+  expressId = retour.expressId;
+  if (express) {
+    await chargerExpress(expressId);
+  } else {
+    donnees = (await lireCle('donnees')) || donneesExpress();
+    completer();
+  }
+  document.body.classList.remove('demo');
+  $('demoBarre').hidden = true;
+  appliquerExpress(); // remet aussi le mode gestion mémorisé
+  remettreEditeur();
+  allerA('accueil');
+  if (express) expressReprendre();
+  else if (rouvrirPanneau) ouvrirDemo();
+}
+// « QR code » : la simulation est publiée en ligne (compte créé la 1re fois, sans échéance), puis le QR s'affiche.
+// Une autre personne le scanne : Etika s'ouvre avec ces données, elle trouve les produits directement.
+async function qrDemo() {
+  $('demoPanneau').hidden = true;
+  qrCourant = null;
+  $('imageQr').hidden = true;
+  $('texteQr').textContent = 'Publication de la simulation en ligne…';
+  $('panneauQr').hidden = false;
+  const avant = { donnees, express, expressId };
+  try {
+    express = false;
+    demo = 'qr'; // tout ce qui est enregistré pendant la publication va dans la simulation
+    donnees = await lireDemo();
+    completer();
+    if (!donnees.cloud) {
+      const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+      const mdp = Array.from(crypto.getRandomValues(new Uint8Array(14)), o => alphabet[o % alphabet.length]).join('');
+      await creerCompteCloud(mdp);
+    }
+    await sauverCloud(true);
+    await chargerQr();
+    const lien = lienPartage();
+    const toile = dessinerAfficheQr(lien, 'Simulation · tous les rayons');
+    qrCourant = { toile, nom: 'etika-simulation-qr.png', lien, texte: 'Scannez pour trouver les produits : ' + lien };
+    $('imageQr').src = toile.toDataURL('image/png');
+    $('imageQr').hidden = false;
+    $('texteQr').textContent = 'Faites scanner ce QR code à une autre personne : Etika s’ouvre avec vos données '
+      + 'et elle trouve les produits directement.';
+  } catch (e) {
+    $('texteQr').textContent = '⚠ ' + e.message + ' · vérifiez la connexion internet';
+  } finally {
+    sauver();
+    demo = '';
+    ({ donnees, express, expressId } = avant);
+  }
+}
+$('btnSimu').onclick = ouvrirDemo;
+$('demoFermer').onclick = () => $('demoPanneau').hidden = true;
+$('demoTrouver').onclick = () => entrerDemo('trouver');
+$('demoRemplir').onclick = () => entrerDemo('remplir');
+$('demoQr').onclick = qrDemo;
+$('demoValider').onclick = validerDemo;
+$('demoQuitter').onclick = () => quitterDemo(true);
+$('demoVider').onclick = () => doubleAppui($('demoVider'), 'Confirmer : tout vider', async () => {
+  const ancien = await lireDemo(), vide = donneesDemo();
+  if (ancien.cloud) vide.cloud = ancien.cloud; // même QR code : la prochaine publication le remet à jour
+  base.transaction('etat', 'readwrite').objectStore('etat').put(vide, 'demo');
+  toast('🗑 Simulation vidée', 'info');
+  ouvrirDemo();
+});
 // Données d'un Express tout neuf : un seul espace, aucun rayon, grille vide
 function donneesExpress() {
   return {
@@ -5942,8 +6132,8 @@ function gererRetour() {
     $('suggestions').hidden = true;
     return true;
   }
-  if (!$('essaiChoix').hidden) {
-    $('essaiChoix').hidden = true;
+  if (!$('essaiChoix').hidden || !$('demoPanneau').hidden) {
+    $('essaiChoix').hidden = $('demoPanneau').hidden = true;
     return true;
   }
   if (!$('revue').hidden) {
@@ -5978,8 +6168,6 @@ function afficherReglages() {
   $('iconeTheme').textContent = themeClair ? '☀️' : '🌙';
   $('texteTheme').textContent = themeClair ? 'Thème clair' : 'Thème sombre';
   $('aideTheme').textContent = `Toucher pour passer en ${themeClair ? 'sombre' : 'clair'}`;
-  $('etatSimulation').textContent = simulation ? 'En cours · toucher pour revenir au relevé'
-    : 'Voir le magasin comme un client qui a scanné le QR';
 }
 let indicateurN = 0;
 // Accueil (gestion) : le plan en ligne est-il à jour ? Toucher l'indicateur publie tout de suite.
@@ -6851,10 +7039,6 @@ $('menuFermer').onclick = fermerFeuilles;
 $('reglTheme').onclick = () => {
   $('btnTheme').click();
   afficherReglages();
-};
-$('reglSimulation').onclick = () => {
-  fermerFeuilles();
-  basculerSimulation();
 };
 $('menuRenommer').onclick = () => {
   fermerFeuilles();
