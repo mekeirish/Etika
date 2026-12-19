@@ -1839,14 +1839,20 @@ function lireEan(texte) {
 // Un code n'est gardé que si 2 lectures donnent le même code avec une clé juste (une seule lecture peut se tromper).
 // « lus » : codes déjà lus sur les images précédentes de la même étiquette (la confirmation peut venir de là).
 async function lireCodeEtiquette(ecran, lus = new Set()) {
-  const essais = [[40], [34], [28], [70], [50], [80], [60, true], [50, true]];
+  const essais = [[40], [34], [28], [70], [50], [80], [60, true], [50, true]], debut = performance.now();
+  let resultat = '', n = 0;
   for (const [taille, lisse] of essais) {
+    n++;
     const ean = lireEan(await lireZone(ecran, 'ean', taille, ZONES, lisse));
     if (!ean) continue;
-    if (lus.has(ean)) return { ean };
+    if (lus.has(ean)) {
+      resultat = ean;
+      break;
+    }
     lus.add(ean);
   }
-  return { ean: '' };
+  Object.assign(mesures, { lecture: Math.round(performance.now() - debut), essais: n, lu: !!resultat });
+  return { ean: resultat };
 }
 
 
@@ -2290,16 +2296,23 @@ async function lire(forcer) {
     $('etat').textContent = file.length ? `Lecture de ${file.length} étiquette(s)…`
       : petites ? '🔍 Rapprochez-vous : étiquettes trop petites pour lire le code'
         : 'Balayez les étiquettes de gauche à droite';
+    $('etat').textContent += ` — ⏱ image ${mesures.image} ms · lecture ${mesures.lecture} ms (${mesures.essais} essais${mesures.lu ? '' : ', non lu'})`;
   } finally {
     occupe = false;
   }
   return true;
 }
 
+// Mesures affichées sous la caméra pendant le relevé, pour voir ce qui ralentit :
+// « image » = temps de traitement d'une image, « lecture » = temps pour lire un code, « essais » = lectures faites
+const mesures = { image: 0, lecture: 0, essais: 0, lu: true };
 async function boucle() {
   while (flux) {
+    const debut = performance.now();
     if ($('fiche').hidden) await lire(false);
-    await new Promise(r => setTimeout(r, 250));
+    // Une image toutes les 250 ms : le temps de traitement est déduit de l'attente (téléphones lents)
+    mesures.image = Math.round(performance.now() - debut);
+    await new Promise(r => setTimeout(r, Math.max(50, 250 - mesures.image)));
   }
 }
 
