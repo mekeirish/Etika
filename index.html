@@ -1964,15 +1964,25 @@ function fermerCamera() {
   majEcranScan();
 }
 
-// Image de la partie de la vidéo visible à l'écran, en pleine résolution
+// Image de la partie de la vidéo visible à l'écran, en pleine résolution.
+// Une seule toile, réutilisée à chaque image (avant : une nouvelle toile 4 fois par seconde, la mémoire se remplissait),
+// gardée en mémoire du processeur (« willReadFrequently ») : ses pixels sont lus à chaque image sans bloquer la vidéo.
+const toilePhoto = document.createElement('canvas');
+const ctxPhoto = toilePhoto.getContext('2d', { willReadFrequently: true });
+// Pixels de l'image en cours, lus une seule fois par image (suivi des étiquettes et redressement s'en servent)
+function pixelsPhoto(photo) {
+  if (!photo.pixels) photo.pixels = photo.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, photo.width, photo.height);
+  return photo.pixels;
+}
 function photographier() {
   const v = $('video'), zone = v.getBoundingClientRect();
   const echelle = Math.max(zone.width / v.videoWidth, zone.height / v.videoHeight);
   const largeur = zone.width / echelle, hauteur = zone.height / echelle;
-  const toile = document.createElement('canvas');
-  toile.width = Math.round(largeur);
-  toile.height = Math.round(hauteur);
-  toile.getContext('2d').drawImage(v,
+  const toile = toilePhoto;
+  if (toile.width !== Math.round(largeur)) toile.width = Math.round(largeur);
+  if (toile.height !== Math.round(hauteur)) toile.height = Math.round(hauteur);
+  toile.pixels = null;
+  ctxPhoto.drawImage(v,
     (v.videoWidth - largeur) / 2, (v.videoHeight - hauteur) / 2, largeur, hauteur,
     0, 0, toile.width, toile.height);
   return toile;
@@ -1990,7 +2000,7 @@ const suivi = {
 const LARGEUR_MIN = 200;
 function suivrePistes(ecrans, photo) {
   const maintenant = performance.now(), glisse = suivi.glisse || [0, 0];
-  const pixels = ecrans.length ? photo.getContext('2d').getImageData(0, 0, photo.width, photo.height) : null;
+  const pixels = ecrans.length ? pixelsPhoto(photo) : null;
   suivi.pistes = (suivi.pistes || []).filter(p => maintenant - p.vu < 3000);
   const reperes = ecrans.map(coins => {
     const xs = coins.map(c => c[0]), ys = coins.map(c => c[1]);
@@ -2102,10 +2112,12 @@ function seuilOtsu(g) {
 
 // Repère les rectangles clairs (écrans d'étiquettes) et leurs 4 coins
 function trouverEcrans(photo) {
-  const petite = document.createElement('canvas');
-  petite.width = 640;
-  petite.height = Math.round(640 * photo.height / photo.width);
-  const ctx = petite.getContext('2d');
+  // Toile réduite réutilisée d'une image à l'autre
+  const petite = trouverEcrans.toile = trouverEcrans.toile || document.createElement('canvas');
+  const hauteurPetite = Math.round(640 * photo.height / photo.width);
+  if (petite.width !== 640) petite.width = 640;
+  if (petite.height !== hauteurPetite) petite.height = hauteurPetite;
+  const ctx = petite.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(photo, 0, 0, petite.width, petite.height);
   // Au-delà, la zone claire est trop colorée pour être un écran d'étiquette (boîte verte, carton…)
   const COULEUR_MAX = 45;
@@ -2158,7 +2170,7 @@ function trouverEcrans(photo) {
 
 // Redresse un écran penché en un rectangle 1200 × 645
 function redresser(photo, coins) {
-  const source = photo.getContext('2d').getImageData(0, 0, photo.width, photo.height);
+  const source = pixelsPhoto(photo);
   const s = source.data, W = source.width, H = source.height;
   const toile = document.createElement('canvas');
   toile.width = 1200;
@@ -2248,9 +2260,13 @@ async function lireZone(ecran, nom, taille, zones = ZONES, lisse = false) {
 
 function dessinerReperes(photo, ecrans) {
   const calque = $('calque');
-  calque.width = photo.width;
-  calque.height = photo.height;
+  // Redimensionner une toile la recrée : seulement si la taille change, sinon on l'efface
+  if (calque.width !== photo.width || calque.height !== photo.height) {
+    calque.width = photo.width;
+    calque.height = photo.height;
+  }
   const ctx = calque.getContext('2d');
+  ctx.clearRect(0, 0, calque.width, calque.height);
   ctx.strokeStyle = '#2ee58c';
   ctx.lineWidth = photo.width / 150;
   ecrans.forEach(coins => {
@@ -2288,8 +2304,10 @@ async function lire(forcer) {
     // Chaque étiquette n'est prise qu'une fois, dans l'ordre où elle apparaît (« Capturer » reprend tout ce qui est visible)
     for (const { coins, piste, w } of suivrePistes(ecrans, photo)) {
       // Une étiquette est prise quand elle est assez grande et nette : vue 2 fois, presque immobile
-      // (si on ne ralentit pas, elle est prise quand même à la 6e image)
-      const prete = w >= LARGEUR_MIN && (piste.bouge < .12 || piste.vus >= 6);
+      // (si on ne ralentit pas, elle est prise quand même à la 6e image). « prochain » : pause avant de la relire ;
+      // une étiquette déjà lue n'est revérifiée que si aucune autre n'attend sa lecture.
+      const prete = w >= LARGEUR_MIN && (piste.bouge < .12 || piste.vus >= 6)
+        && performance.now() >= (piste.prochain || 0) && (!piste.ean || !file.length);
       if (forcer || (!piste.captee && piste.vus >= 2 && prete)) capterEcran(photo, coins, ox, oy, suivi.T, false, forcer, piste);
     }
     const petites = ecrans.length && ecrans.every(c => Math.max(...c.map(p => p[0])) - Math.min(...c.map(p => p[0])) < LARGEUR_MIN);
@@ -2306,9 +2324,42 @@ async function lire(forcer) {
 // Mesures affichées sous la caméra pendant le relevé, pour voir ce qui ralentit :
 // « image » = temps de traitement d'une image, « lecture » = temps pour lire un code, « essais » = lectures faites
 const mesures = { image: 0, lecture: 0, essais: 0, lu: true };
+// Caméra figée (l'image ne change plus depuis 2 s) : le flux vidéo est relancé, le relevé en cours continue
+async function relancerFlux() {
+  const ancien = flux;
+  $('etat').textContent = 'Caméra figée : redémarrage…';
+  ancien.getTracks().forEach(p => p.stop());
+  let nouveau = null;
+  try {
+    nouveau = await demarrerFlux();
+  } catch (e) {
+    nouveau = null;
+  }
+  if (flux !== ancien) {
+    // Caméra fermée pendant le redémarrage
+    if (nouveau) nouveau.getTracks().forEach(p => p.stop());
+    return;
+  }
+  if (nouveau) {
+    flux = nouveau;
+    return;
+  }
+  fermerCamera();
+  toast('⚠ Caméra bloquée : rouvrez-la', 'info');
+}
 async function boucle() {
+  let dernierTemps = -1, figeDepuis = performance.now();
   while (flux) {
-    const debut = performance.now();
+    const debut = performance.now(), v = $('video');
+    if (v.currentTime !== dernierTemps || document.hidden) {
+      dernierTemps = v.currentTime;
+      figeDepuis = debut;
+    } else if (debut - figeDepuis > 2000) {
+      await relancerFlux();
+      dernierTemps = -1;
+      figeDepuis = performance.now();
+      continue;
+    }
     if ($('fiche').hidden) await lire(false);
     // Une image toutes les 250 ms : le temps de traitement est déduit de l'attente (téléphones lents)
     mesures.image = Math.round(performance.now() - debut);
@@ -2378,12 +2429,29 @@ function resoudre(prise, lecture) {
   if (!donnees.articles.includes(a)) donnees.articles.push(a); // supprimée ou annulée entre-temps
   const retirer = () => donnees.articles = donnees.articles.filter(x => x !== a);
 
-  // Code illisible ou pas encore confirmé (étiquette floue, ou pas une étiquette) : si elle est encore visible,
-  // elle est relue sur une image suivante (5 essais au plus) et garde sa place dans la ligne
+  // Code illisible ou pas encore confirmé (étiquette floue, ou pas une étiquette) : elle est relue sur une image
+  // suivante, tout de suite pendant 5 essais, puis toutes les 1,5 s tant qu'elle est visible (avant : elle restait
+  // bloquée jusqu'à la fermeture de la caméra). Elle garde sa place dans la ligne.
+  const piste = prise.piste;
+  if (piste) {
+    piste.captee = false;
+    piste.prochain = performance.now() + (piste.essais < 5 ? 0 : 1500);
+  }
   if (!lecture.ean) {
     retirer();
-    if (prise.piste && prise.piste.essais < 5) prise.piste.captee = false;
     return finir();
+  }
+  // Étiquette lue : revérifiée toutes les 1,5 s tant qu'elle est visible (si une autre étiquette a pris sa place
+  // dans le suivi, elle sera lue elle aussi). Une nouvelle étiquette prend la place suivante dans la ligne.
+  if (piste) {
+    piste.prochain = performance.now() + 1500;
+    piste.essais = 0;
+    piste.lus = new Set();
+    if (piste.ean && piste.ean !== lecture.ean) {
+      suivi.compteur = (suivi.compteur || 0) + 1;
+      a.ordre = suivi.compteur;
+    }
+    piste.ean = lecture.ean;
   }
 
   // Doublon : même code-barres déjà sur cette ligne
