@@ -1942,7 +1942,7 @@ async function basculerCamera() {
   $('btnCamera').textContent = 'Fermer la caméra';
   $('etat').textContent = 'Préparation de la lecture…';
   try {
-    if (!lecteur) lecteur = await Tesseract.createWorker('fra');
+    lecteur = await obtenirLecteur();
   } catch (e) {
     $('etat').textContent = 'Lecture impossible : vérifiez internet';
     return;
@@ -2389,7 +2389,12 @@ async function boucle() {
       figeDepuis = performance.now();
       continue;
     }
-    if ($('fiche').hidden) await lire(false);
+    // Une erreur sur une image ne doit jamais arrêter la boucle (avant : le scan s'arrêtait jusqu'à rouvrir la caméra)
+    try {
+      if ($('fiche').hidden) await lire(false);
+    } catch (e) {
+      console.error('Etika : image ignorée', e);
+    }
     // Une image toutes les 250 ms : le temps de traitement est déduit de l'attente (téléphones lents)
     mesures.image = Math.round(performance.now() - debut);
     await new Promise(r => setTimeout(r, Math.max(50, 250 - mesures.image)));
@@ -2446,16 +2451,67 @@ function memeEtiquette(a, lecture) {
   return donnees.articles.find(x => x !== a && !x.enLecture && !!lecture.ean && x.ean === lecture.ean
     && x.rayon === a.rayon && x.tableau === a.tableau && x.ligne === a.ligne);
 }
-// Lit les étiquettes captées une par une, pendant que l'utilisateur continue de scanner
+// Lecteur de chiffres (Tesseract) : créé une seule fois, même si plusieurs demandes arrivent en même temps
+let lecteurEnCours = null, erreursLecteur = 0, lecturesLecteur = 0;
+function obtenirLecteur() {
+  if (lecteur) return Promise.resolve(lecteur);
+  if (!window.Tesseract) return Promise.reject(new Error('lecteur pas encore chargé'));
+  if (!lecteurEnCours) {
+    lecteurEnCours = Tesseract.createWorker('fra').then(w => (lecteur = w), e => {
+      lecteurEnCours = null;
+      throw e;
+    });
+  }
+  return lecteurEnCours;
+}
+// Relance le lecteur : après un plantage ou un blocage, et de temps en temps pour libérer sa mémoire
+async function relancerLecteur(signaler) {
+  const ancien = lecteur;
+  lecteur = null;
+  lecteurEnCours = null;
+  erreursLecteur = 0;
+  lecturesLecteur = 0;
+  try {
+    if (ancien) ancien.terminate();
+  } catch (e) {}
+  if (signaler) toast('Lecteur de chiffres relancé', 'info');
+  try {
+    await obtenirLecteur();
+  } catch (e) {
+    toast('⚠ Lecture impossible : vérifiez internet', 'info');
+  }
+}
+// Lit les étiquettes captées une par une, pendant que l'utilisateur continue de scanner.
+// Si le lecteur plante ou ne répond plus en 10 s (mémoire du téléphone), l'étiquette compte comme non lue
+// (elle sera relue) et le lecteur est relancé : la file ne reste jamais bloquée.
 async function traiterFile() {
   if (fileActive || !lecteur) return;
   fileActive = true;
   try {
     while (file.length) {
       const prise = file[0], piste = prise.piste;
-      resoudre(prise, await lireCodeEtiquette(prise.image, piste ? piste.lus = piste.lus || new Set() : undefined));
-      file.shift();
+      let lecture;
+      try {
+        lecture = await Promise.race([
+          lireCodeEtiquette(prise.image, piste ? piste.lus = piste.lus || new Set() : undefined),
+          new Promise((ok, echec) => setTimeout(() => echec(new Error('délai')), 10000))
+        ]);
+        erreursLecteur = 0;
+        lecturesLecteur += mesures.essais;
+      } catch (e) {
+        lecture = { ean: '' };
+        // Pas de réponse en 10 s : lecteur bloqué, relancé tout de suite ; sinon après 2 erreurs de suite
+        erreursLecteur = e.message === 'délai' ? 2 : erreursLecteur + 1;
+      }
+      try {
+        resoudre(prise, lecture);
+      } finally {
+        file.shift();
+      }
+      if (erreursLecteur >= 2) await relancerLecteur(true);
     }
+    // Beaucoup de lectures faites et plus rien en attente : le lecteur est renouvelé (sa mémoire grossit)
+    if (lecturesLecteur > 400) await relancerLecteur(false);
   } finally {
     fileActive = false;
   }
@@ -3126,6 +3182,8 @@ function allerA(nouvelle) {
   document.body.dataset.vue = vue;
   if (vue === 'trouver') changerMode('trouver');
   if (vue === 'rayon') changerMode('etiquettes');
+  // Relevé : le lecteur de chiffres se prépare tout de suite, la 1re étiquette sera lue sans attente
+  if (vue === 'rayon') obtenirLecteur().catch(() => {});
   if (vue === 'accueil') afficherAccueil();
   if (vue === 'plan') {
     afficherPlan();
